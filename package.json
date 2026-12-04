@@ -10,6 +10,7 @@
     "build:latex": "node scripts/build-latex.mjs",
     "build:latex:tex-only": "node scripts/build-latex.mjs --no-compile",
     "build:ats": "node scripts/build-ats.mjs",
+    "build:og": "node scripts/build-og.mjs",
     "build:notion": "node scripts/build-notion.mjs",
     "sync:notion": "node scripts/sync-notion.mjs",
     "build:linkedin": "node scripts/build-linkedin.mjs",
@@ -17,9 +18,10 @@
     "dev": "astro dev",
     "build:web": "astro build",
     "preview": "astro preview",
-    "build:all": "npm run validate && npm run build:latex && npm run build:ats && npm run build:notion && npm run build:linkedin && npm run build:web"
+    "build:all": "npm run validate && npm run build:latex && npm run build:ats && npm run build:og && npm run build:notion && npm run build:linkedin && npm run build:web"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^5.7.0",
     "docx": "^9.5.0",

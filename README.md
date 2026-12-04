@@ -32,7 +32,7 @@ Private GitOps repository acting as the **Single Source of Truth (SSOT)** for Ju
 |---|---|---|
 | **Private SSOT (`jpg-cv-ssot`)** | `data/profile.yaml`, `templates/`, `src/`, `scripts/` | Versioned in Git (`main`). Generated `dist/` and `public/cv.pdf` are **gitignored** to avoid binary PDF bloat. |
 | **Versioned GitHub Releases** | `sync-profile.yml` (`v<version>-<YYYY.MM.DD>`) | **Permanently archived** in private `jpg-cv-ssot` Releases: Editorial PDFs (private & public), ATS PDF, ATS `.docx`, ATS `.txt`, LLM Markdown (`_llm.md`), JSON Resume v1.0 (`.json`), `.tex` sources, and `SHA256SUMS.txt`. |
-| **Public Web (`jpgalla.github.io`)** | Astro 5 + Tailwind v4 (`dist/web/`) | Deployed automatically to `jpgalla/jpgalla.github.io` (`main`) — full Git commit history of every published `index.html`, CSS/JS bundle, and public `/cv.pdf`. |
+| **Public Web (`jpgalla.github.io`)** | Astro 5 + Tailwind v4 (`dist/web/`) | Deployed automatically to `jpgalla/jpgalla.github.io` (`main`) — `index.html`, compiled CSS, `/cv.pdf` (public), `/llms.txt`, `/cv.json` (public JSON Resume), and dynamic `/og-card.png`. |
 | **Notion (`CV Maestro`)** | `scripts/build-notion.mjs` → `dist/notion/cv_maestro.md` | Pushed live to Notion page `428e545e-1ddb-81e4-a230-ee3eaa522065` via Antigravity Notion MCP or optional CI `NOTION_TOKEN`. |
 | **LinkedIn** | `scripts/build-linkedin.mjs` → `dist/linkedin/linkedin_sync.md` | Published automatically into a `linkedin-sync` GitHub Issue; synced baseline stored in `state/linkedin_synced.json`. |
 
@@ -63,7 +63,8 @@ npm install
 | `npm test` | Runs automated test suite (`latexEscape`, unified skills, Prompt Bar matching, JSON Resume v1.0, 2-page PDF guard, `pdftotext` ATS check). |
 | `npm run build:latex` | Renders private, public, and ATS `.tex` files, compiles all 3 PDFs (enforcing `meta.max_cv_pages`), and copies the public PDF to `public/cv.pdf`. |
 | `npm run build:latex:tex-only` | Renders `.tex` files without invoking a LaTeX compiler. |
-| `npm run build:ats` | Generates ATS & AI agent formats: `juan_perez_cv_ats.docx`, `.txt`, `_llm.md`, and `.json` (JSON Resume v1.0). |
+| `npm run build:ats` | Generates private ATS/AI formats (`docx`, `txt`, `llm.md`, `json`) plus public `public/llms.txt` & `public/cv.json` (no phone). |
+| `npm run build:og` | Dynamically renders `public/og-card.png` (1200×630) from `data/profile.yaml` via `@resvg/resvg-js`. |
 | `npm run build:notion` | Generates `dist/notion/cv_maestro.md`. |
 | `npm run sync:notion` | Pushes `dist/notion/cv_maestro.md` to Notion via API (requires `NOTION_TOKEN` env var). |
 | `npm run build:linkedin` | Generates `dist/linkedin/linkedin_sync.md`, `linkedin_projection.json`, and `linkedin_status.json`. |

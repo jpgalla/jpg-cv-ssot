@@ -2,6 +2,9 @@ node_modules/
 .astro/
 dist/
 public/cv.pdf
+public/cv.json
+public/llms.txt
+public/og-card.png
 *.aux
 *.log
 *.out

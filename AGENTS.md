@@ -20,7 +20,8 @@ This private repository is the **Single Source of Truth (SSOT)** for Juan Pérez
    - Compiled PDFs remain cleanly formatted (target: 2 pages) with zero LaTeX errors.
    - Astro builds cleanly into `dist/web/`.
 5. **Nunjucks LaTeX Delimiters:** `templates/cv.tex.njk` uses `<< expr >>`, `<% block %>`, and `<# comment #>` (NOT `{{ }}` / `{% %}`) to avoid collisions with LaTeX braces and `%`.
-6. **GitHub Actions Safety:** Never reference `secrets.*` directly inside step-level `if:` expressions (pass booleans via job-level `env:`). Never commit `state/linkedin_synced.json` without `[skip ci]` from automated workflows.
+6. **Pull Request Workflow (Mandatory):** Always create a descriptive feature branch (`feat/...`, `fix/...`, `chore/...`, `docs/...`) and open a Pull Request targeting `main` (`gh pr create`). Never push directly to `main`. Wait for the PR CI check (`build-and-sync`) to pass before merging.
+7. **GitHub Actions Safety:** Never reference `secrets.*` directly inside step-level `if:` expressions (pass booleans via job-level `env:`). Never commit `state/linkedin_synced.json` without `[skip ci]` from automated workflows.
 
 ---
 
