@@ -66,6 +66,13 @@ if (!prev) {
   if (JSON.stringify(prev.skills) !== JSON.stringify(projection.skills)) changedSections.push('Skills');
 }
 
+const hasChanges = changedSections.length > 0;
+fs.writeFileSync(
+  path.join(outDir, 'linkedin_status.json'),
+  JSON.stringify({ hasChanges, changedSections }, null, 2),
+  'utf8'
+);
+
 const badge = (len, max) => (len <= max ? `✅ ${len}/${max} chars` : `⚠️ ${len}/${max} chars (OVER LIMIT)`);
 
 const md = [];
@@ -73,13 +80,15 @@ md.push(`# LinkedIn Copy-Ready Sync Pack — ${profile.identity.full_name}`);
 md.push(`_Generated from \`data/profile.yaml\` (${profile.meta.last_updated})_`);
 md.push('');
 md.push('## Sync Diff Status');
-if (changedSections.length === 0) {
+if (!hasChanges) {
   md.push('✅ **LinkedIn is 100% up to date with `profile.yaml`. No manual edits needed.**');
 } else {
   md.push('The following sections differ from your last recorded LinkedIn sync:');
   for (const s of changedSections) md.push(`- [ ] ${s}`);
   md.push('');
-  md.push('After pasting the updated sections into LinkedIn, run `npm run linkedin:mark-synced` and commit `state/linkedin_synced.json`.');
+  md.push(
+    'After pasting the updated sections into LinkedIn, **close this issue as completed** (or run the **Mark LinkedIn Synced** workflow in GitHub Actions) to automatically commit `state/linkedin_synced.json`.'
+  );
 }
 md.push('');
 md.push('---');

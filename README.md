@@ -100,29 +100,22 @@ npm install
 
 ---
 
-## How to Update LinkedIn
+## How to Update LinkedIn (Zero-CLI Workflow)
 
-Whenever you change `data/profile.yaml`, update LinkedIn in four quick steps:
+Whenever you edit `data/profile.yaml` and push to `main`:
 
-1. **Generate (or download) the LinkedIn Sync Pack:**
-   - Locally: run `npm run build:linkedin` and open `dist/linkedin/linkedin_sync.md`.
-   - Or from CI: download `linkedin_sync.md` from the latest GitHub Actions run artifacts.
-2. **Check the `Sync Diff Status` checklist at the top of `linkedin_sync.md`:**
-   - Only sections marked as changed since your last sync need attention.
-   - Every section displays a live character counter (e.g., `✅ 71/220 chars`, `✅ 1577/2600 chars`).
-3. **Copy and paste into LinkedIn:**
+1. **Open the automatically created GitHub Issue** labeled `linkedin-sync` in `jpgalla/jpg-cv-ssot` (created/updated automatically by `sync-profile.yml` whenever LinkedIn-relevant sections change).
+   - The issue body contains the full copy-ready `dist/linkedin/linkedin_sync.md` pack, with a **Sync Diff Status** checklist at the top and live character counters (`✅ 71/220 chars`, `✅ 1577/2600 chars`, etc.).
+2. **Copy and paste only the changed sections into LinkedIn:**
    - **Headline:** Profile header → Edit intro → *Headline*.
    - **About:** *About* section → Edit.
    - **Experience:** Edit only the specific roles flagged as `NEW` or `UPDATED`.
    - **Education / Licenses & Certifications / Skills:** Add any new items listed.
-   - **Featured (optional):** If you display your CV in *Featured*, re-link `https://jpgalla.github.io/cv.pdf` or upload the newly compiled `dist/cv/juan_perez_cv_public.pdf`.
-4. **Record the new sync baseline** so future diffs stay clean:
-   ```bash
-   npm run linkedin:mark-synced
-   git add state/linkedin_synced.json
-   git commit -m "chore(linkedin): record synced baseline"
-   git push origin main
-   ```
+   - **Featured (optional):** Link `https://jpgalla.github.io/cv.pdf` or upload the newly compiled public PDF.
+3. **Mark LinkedIn as synced (1 click, no CLI needed):**
+   - **Close the `linkedin-sync` issue as completed** — this automatically triggers [`.github/workflows/mark-linkedin-synced.yml`](.github/workflows/mark-linkedin-synced.yml), which updates and commits `state/linkedin_synced.json` on `main`.
+   - Alternatively, go to **Actions → Mark LinkedIn Synced → Run workflow** (this also commits `state/linkedin_synced.json` and closes any open `linkedin-sync` issue).
+   - *(Local CLI fallback, if preferred: `npm run linkedin:mark-synced` and commit `state/linkedin_synced.json`.)*
 
 ---
 
@@ -170,7 +163,8 @@ Both privacy rules and editorial colors live in `data/profile.yaml`:
 
 ```text
 ├── .github/workflows/
-│   └── sync-profile.yml       # CI/CD: validate -> PDF -> Astro -> deploy -> Notion
+│   ├── mark-linkedin-synced.yml  # Auto-records LinkedIn baseline (issue close / 1-click)
+│   └── sync-profile.yml          # CI/CD: validate -> PDF -> Astro -> deploy -> Notion -> LinkedIn issue
 ├── data/
 │   └── profile.yaml           # ⭐ Single Source of Truth (edit only this file)
 ├── public/

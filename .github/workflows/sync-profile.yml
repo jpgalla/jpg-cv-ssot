@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   build-and-sync:
@@ -75,6 +76,66 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
         run: npm run sync:notion
+
+      - name: Open or update LinkedIn sync issue when changes exist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const status = JSON.parse(fs.readFileSync('dist/linkedin/linkedin_status.json', 'utf8'));
+            const body = fs.readFileSync('dist/linkedin/linkedin_sync.md', 'utf8');
+            const label = 'linkedin-sync';
+
+            // Ensure label exists
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+              });
+            } catch {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+                color: 'C85A28',
+                description: 'Pending manual LinkedIn profile updates generated from profile.yaml',
+              });
+            }
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              labels: label,
+              state: 'open',
+            });
+
+            if (!status.hasChanges) {
+              core.info('LinkedIn baseline is already in sync; no issue action needed.');
+              return;
+            }
+
+            const title = `LinkedIn Sync Required (${status.changedSections.length} pending section${status.changedSections.length === 1 ? '' : 's'})`;
+
+            if (openIssues.length > 0) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: openIssues[0].number,
+                title,
+                body,
+              });
+              core.info(`Updated LinkedIn sync issue #${openIssues[0].number}`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: [label],
+              });
+              core.info(`Created LinkedIn sync issue #${created.number}`);
+            }
 
       - name: Upload private CV PDF, Notion Markdown & LinkedIn Sync Pack artifacts
         uses: actions/upload-artifact@v4
