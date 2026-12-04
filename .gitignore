@@ -1,0 +1,15 @@
+node_modules/
+.astro/
+dist/
+public/cv.pdf
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

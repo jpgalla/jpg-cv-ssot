@@ -1,0 +1,98 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  profile: any;
+}
+
+const { title, description, profile } = Astro.props;
+const { light, dark } = profile.theme;
+
+const themeCss = `
+  :root {
+    --bg-canvas: ${light.canvas};
+    --bg-surface: ${light.surface};
+    --bg-subtle: ${light.subtle};
+    --text-ink: ${light.ink};
+    --text-muted: ${light.muted};
+    --accent: ${light.accent};
+    --accent-soft: ${light.accent_soft};
+  }
+  html.dark {
+    --bg-canvas: ${dark.canvas};
+    --bg-surface: ${dark.surface};
+    --bg-subtle: ${dark.subtle};
+    --text-ink: ${dark.ink};
+    --text-muted: ${dark.muted};
+    --accent: ${dark.accent};
+    --accent-soft: ${dark.accent_soft};
+  }
+`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.identity.full_name,
+  jobTitle: profile.identity.short_title,
+  url: profile.identity.links.website,
+  email: `mailto:${profile.identity.email}`,
+  sameAs: [profile.identity.links.github, profile.identity.links.linkedin],
+  worksFor: {
+    '@type': 'Organization',
+    name: profile.experience[0]?.company,
+  },
+  alumniOf: profile.education.map((e: any) => ({
+    '@type': 'CollegeOrUniversity',
+    name: e.institution,
+  })),
+};
+---
+
+<!DOCTYPE html>
+<html lang={profile.meta.locale} class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={profile.identity.links.website} />
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={profile.identity.links.website} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Google Fonts: Instrument Serif, Plus Jakarta Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- SSOT Theme Tokens (synced with LaTeX CV) -->
+    <style set:html={themeCss}></style>
+
+    <!-- Prevent dark-mode flash on load -->
+    <script is:inline>
+      try {
+        if (localStorage.getItem('jpg-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+
+    <!-- Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+  </head>
+  <body class="min-h-screen selection:bg-accentSoft">
+    <slot />
+  </body>
+</html>

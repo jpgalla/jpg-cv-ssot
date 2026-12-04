@@ -1,0 +1,89 @@
+name: Sync Digital Profile (SSOT → Web, PDF, Notion, LinkedIn)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/profile.yaml'
+      - 'templates/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'astro.config.mjs'
+      - '.github/workflows/sync-profile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private SSOT repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Validate profile.yaml & LinkedIn character limits
+        run: npm run validate
+
+      - name: Install LaTeX (pdflatex + packages for Awesome-CV Terracotta)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-fonts-extra
+
+      - name: Generate LaTeX CVs & compile public/private PDFs
+        run: npm run build:latex
+
+      - name: Generate Notion Markdown & LinkedIn Sync Pack
+        run: |
+          npm run build:notion
+          npm run build:linkedin
+
+      - name: Build Astro static portfolio (with /cv.pdf)
+        run: npm run build:web
+
+      - name: Deploy static site to jpgalla/jpgalla.github.io
+        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          external_repository: jpgalla/jpgalla.github.io
+          publish_branch: main
+          publish_dir: ./dist/web
+          force_orphan: false
+          keep_files: false
+          commit_message: "chore: sync portfolio & cv.pdf from jpg-cv-ssot@${{ github.sha }}"
+
+      - name: Sync CV Maestro to Notion (optional, when NOTION_TOKEN is configured)
+        if: ${{ secrets.NOTION_TOKEN != '' }}
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
+        run: npm run sync:notion
+
+      - name: Upload private CV PDF, Notion Markdown & LinkedIn Sync Pack artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: profile-sync-bundle-${{ github.run_number }}
+          retention-days: 30
+          path: |
+            dist/cv/juan_perez_cv_private.pdf
+            dist/cv/juan_perez_cv_public.pdf
+            dist/cv/juan_perez_cv_private.tex
+            dist/notion/cv_maestro.md
+            dist/linkedin/linkedin_sync.md

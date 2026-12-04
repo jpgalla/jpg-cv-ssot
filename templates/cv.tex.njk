@@ -1,0 +1,206 @@
+% ==============================================================================
+% AUTO-GENERATED FROM data/profile.yaml — DO NOT EDIT MANUALLY
+% Variant: << variant >> | Generated: << generatedDate >>
+% ==============================================================================
+\documentclass[10pt, a4paper]{article}
+
+\usepackage[a4paper, left=0.95cm, right=0.95cm, top=0.55cm, bottom=1.05cm, footskip=0.38cm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage[scaled=0.92]{helvet}
+  \renewcommand{\familydefault}{\sfdefault}
+  \newcommand{\titlefont}{\rmfamily}
+\else
+  \usepackage{fontspec}
+  \usepackage[english, bidi=basic, provide=*]{babel}
+  \babelprovide[import, onchar=ids fonts]{english}
+  \babelfont{rm}{Noto Sans}
+  \babelfont{sf}{Noto Serif}
+  \newcommand{\titlefont}{\sffamily}
+\fi
+
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{fontawesome5}
+\usepackage{needspace}
+\usepackage[all]{nowidow}
+\usepackage[hidelinks, unicode]{hyperref}
+
+% ==============================================================================
+% COLORS (Synced from profile.yaml — << profile.theme.name >>)
+% ==============================================================================
+\definecolor{canvas}{HTML}{<< profile.theme.light.canvas | hex >>}
+\definecolor{darktext}{HTML}{<< profile.theme.light.ink | hex >>}
+\definecolor{text}{HTML}{<< profile.theme.light.ink | hex >>}
+\definecolor{graytext}{HTML}{<< profile.theme.light.muted | hex >>}
+\definecolor{lighttext}{HTML}{<< profile.theme.light.light_text | hex >>}
+\definecolor{sectiondivider}{HTML}{<< profile.theme.light.divider | hex >>}
+\definecolor{accent}{HTML}{<< profile.theme.light.accent | hex >>}
+
+\pagecolor{canvas}
+\color{text}
+
+% Footer
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[L]{\scriptsize\color{lighttext}\MakeUppercase{\today}}
+\fancyfoot[C]{\scriptsize\color{lighttext}<< profile.identity.ascii_name | upper | tex >>}
+\fancyfoot[R]{\scriptsize\color{lighttext}\thepage~/~\pageref{LastPage}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\baselinestretch}{1.12}
+
+\newcommand{\cvsection}[2]{%
+  \needspace{4\baselineskip}%
+  \vspace{5pt}%
+  {\titlefont\fontsize{12.5}{15}\selectfont\bfseries\color{accent}#1\color{text}#2}%
+  \hspace{4pt}{\color{sectiondivider}\leaders\hrule height 0.75pt\hfill\kern0pt}\par\nopagebreak[4]%
+  \vspace{1pt}\nopagebreak[4]%
+}
+
+\begin{document}
+
+% ==============================================================================
+% HEADER
+% ==============================================================================
+\begin{center}
+  {\titlefont\fontsize{22}{26}\selectfont\color{graytext}<< profile.identity.first_name | tex >> << profile.identity.middle_or_first_surname | ascii | tex >> \textbf{\color{text}<< profile.identity.last_name | tex >>}}\\[3pt]
+  {\footnotesize\bfseries\itshape\color{accent} << profile.identity.headline | replace(' | ', ' \\quad\\textbar\\quad ') >>}\\[3pt]
+  {\scriptsize\color{text}
+    <%- if includePhone %>
+    \faPhone*\hspace{2pt}<< profile.identity.phone_cv | tex >> \quad\textbar\quad
+    <%- endif %>
+    \href{mailto:<< profile.identity.email >>}{\faEnvelope\hspace{2pt}<< profile.identity.email | tex >>} \quad\textbar\quad
+    \href{<< profile.identity.links.website >>}{\faHome\hspace{2pt}<< profile.identity.links.website_display | tex >>} \quad\textbar\quad
+    \href{<< profile.identity.links.github >>}{\faGithub\hspace{2pt}<< profile.identity.links.github_handle | tex >>} \quad\textbar\quad
+    \href{<< profile.identity.links.linkedin >>}{\faLinkedin\hspace{2pt}<< profile.identity.links.linkedin_handle | tex >>}
+  }\\[2pt]
+  <%- if profile.identity.cv_tagline %>
+  {\scriptsize\itshape\color{graytext} << profile.identity.cv_tagline | tex >>}
+  <%- endif %>
+\end{center}
+
+\vspace{-4pt}
+
+% ==============================================================================
+% SUMMARY
+% ==============================================================================
+\cvsection{Sum}{mary}
+
+{\footnotesize\color{text}
+<%- for p in profile.summary.paragraphs %>
+<%- if not loop.first %>
+
+\vspace{2.5pt}
+<%- endif %>
+<< p | tex >><% if loop.last %>\par<% endif %>
+<%- endfor %>
+}
+
+% ==============================================================================
+% SKILLS (3-column layout)
+% ==============================================================================
+\cvsection{Ski}{lls}
+
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X @{\hspace{6pt}} >{\raggedright\arraybackslash}X @{\hspace{6pt}} >{\raggedright\arraybackslash}X @{}}
+<%- for col in profile.skills.cv_columns %>
+  \scriptsize\color{text}
+  \begin{itemize}[leftmargin=1.0em, itemsep=1.2pt, topsep=0pt, parsep=0pt]
+  <%- for entry in col %>
+    \item \textbf{<< entry.category | tex >>:} << entry.items | tex >>
+  <%- endfor %>
+  \end{itemize}
+  <%- if not loop.last %>
+  &
+  <%- endif %>
+<%- endfor %>
+\end{tabularx}
+
+% ==============================================================================
+% KEY ACHIEVEMENTS
+% ==============================================================================
+\cvsection{Key}{\ Achievements}
+
+\begin{itemize}[leftmargin=1.1em, itemsep=1.5pt, topsep=0pt, parsep=0pt]
+  \footnotesize\color{text}
+<%- for ach in profile.key_achievements %>
+  \item \textbf{<< ach.label | tex >>:} << ach.text | tex >>
+<%- endfor %>
+\end{itemize}
+
+% ==============================================================================
+% EXPERIENCE
+% ==============================================================================
+\cvsection{Exp}{erience}
+<% for job in profile.experience %>
+% --- << job.company >> ---
+<%- if not loop.first %>
+\needspace{6\baselineskip}
+<%- endif %>
+{\titlefont\small\bfseries\color{darktext} << job.company | tex >>}\\[1pt]
+{\scriptsize\color{graytext}\MakeUppercase{<< job.role | tex >>}} \hfill {\footnotesize\itshape\color{accent} << job.location | tex >>} \textcolor{lighttext}{\scriptsize\textbar} {\scriptsize\itshape\color{graytext} << job.start_date | tex >> -- << job.end_date | tex >>}\par\nopagebreak[4]
+\vspace{1.5pt}
+{\footnotesize\color{text} << job.summary | tex >>\par}\nopagebreak[4]
+\begin{itemize}[leftmargin=1.1em, itemsep=1.2pt, topsep=2pt, parsep=0pt]
+  \footnotesize\color{text}
+<%- for h in job.highlights %>
+  \item \textbf{<< h.label | tex >>:} << h.text | tex >>
+<%- endfor %>
+\end{itemize}
+<%- if not loop.last %>
+\vspace{4.5pt}
+<%- endif %>
+<% endfor %>
+
+% ==============================================================================
+% EDUCATION
+% ==============================================================================
+\cvsection{Edu}{cation}
+<% for edu in profile.education %>
+{\titlefont\small\bfseries\color{darktext} << edu.institution | tex >>} \hfill {\footnotesize\itshape\color{accent} << edu.location | tex >>}\\[-1pt]
+{\scriptsize\color{graytext}\MakeUppercase{<< edu.degree | tex >>}}\par\nopagebreak[4]
+\begin{itemize}[leftmargin=1.1em, itemsep=0.8pt, topsep=1pt, parsep=0pt]
+  \footnotesize\color{text}
+<%- for h in edu.highlights %>
+  \item \textbf{<< h.label | tex >>:} << h.text | tex >>
+<%- endfor %>
+<%- if edu.thesis %>
+  \item \textbf{Bachelor Thesis:} \href{<< edu.thesis.url >>}{``<< edu.thesis.title | tex >>''}. << edu.thesis.description | tex >>
+<%- endif %>
+\end{itemize}
+<%- if not loop.last %>
+\vspace{2.5pt}
+<%- endif %>
+<% endfor %>
+
+% ==============================================================================
+% CERTIFICATIONS (Compact 2-column layout)
+% ==============================================================================
+\cvsection{Cer}{tifications}
+
+{\scriptsize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{3pt}%
+\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X r @{\hspace{14pt}} l >{\raggedright\arraybackslash}X r @{}}
+<%- for row in certRows %>
+  <%- if row.left %>
+  \textcolor{graytext}{<< row.left.year >>} & \textcolor{darktext}{\textbf{<< row.left.cv_name | tex >>}} & \textcolor{accent}{\textit{<< row.left.issuer | tex >>}} &
+  <%- else %>
+  & & &
+  <%- endif %>
+  <%- if row.right %>
+  \textcolor{graytext}{<< row.right.year >>} & \textcolor{darktext}{\textbf{<< row.right.cv_name | tex >>}} & \textcolor{accent}{\textit{<< row.right.issuer | tex >>}} \\
+  <%- else %>
+  & & \\
+  <%- endif %>
+<%- endfor %>
+\end{tabularx}}
+
+\end{document}

@@ -1,0 +1,28 @@
+{
+  "name": "jpg-cv-ssot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Single Source of Truth for Juan Perez Gallardo's digital profile (Astro web, LaTeX CV, Notion, LinkedIn)",
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "build:latex": "node scripts/build-latex.mjs",
+    "build:latex:tex-only": "node scripts/build-latex.mjs --no-compile",
+    "build:notion": "node scripts/build-notion.mjs",
+    "sync:notion": "node scripts/sync-notion.mjs",
+    "build:linkedin": "node scripts/build-linkedin.mjs",
+    "linkedin:mark-synced": "node scripts/mark-linkedin-synced.mjs",
+    "dev": "astro dev",
+    "build:web": "astro build",
+    "preview": "astro preview",
+    "build:all": "npm run validate && npm run build:latex && npm run build:notion && npm run build:linkedin && npm run build:web"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.7.0",
+    "js-yaml": "^4.1.0",
+    "nunjucks": "^3.2.4",
+    "tailwindcss": "^4.1.0",
+    "zod": "^3.24.2"
+  }
+}

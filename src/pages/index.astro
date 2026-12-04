@@ -1,0 +1,928 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loadProfile } from '../../scripts/lib/load-profile.mjs';
+
+const profile = loadProfile();
+const currentYear = new Date().getFullYear();
+
+const totalCerts = profile.certifications.length;
+const gcpCount = profile.certifications.filter((c) => c.vendor_group === 'gcp').length;
+const awsCount = profile.certifications.filter((c) => c.vendor_group === 'aws').length;
+const secCount = profile.certifications.filter((c) => c.vendor_group === 'sec').length;
+
+const pillBriefings = profile.briefings.filter((b) => b.pill_label);
+
+// Client-side payload generated strictly from SSOT
+const clientPayload = {
+  email: profile.identity.email,
+  timezone: profile.identity.timezone,
+  briefings: profile.briefings,
+  fallback: profile.briefing_fallback,
+  dossiers: Object.fromEntries(profile.dossiers.map((d) => [d.id, d])),
+};
+
+const pageTitle = `${profile.identity.full_name} — ${profile.identity.short_title}`;
+const pageDescription = `Interactive editorial portfolio of ${profile.identity.full_name}, ${profile.identity.short_title} with 20+ years of experience from bare metal to global edge and AI compute.`;
+---
+
+<Layout title={pageTitle} description={pageDescription} profile={profile}>
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full bg-ink text-canvas font-mono text-xs flex items-center gap-2.5 shadow-lg"
+  >
+    <span class="w-2 h-2 rounded-full bg-live"></span>
+    <span>Copied <strong class="font-medium">{profile.identity.email}</strong></span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING GLASSMORPHIC NAVIGATION PILL                                 -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-4 sm:top-6 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
+    <nav
+      class="max-w-4xl mx-auto glass-nav rounded-full px-3 sm:px-4 h-12 sm:h-14 flex items-center justify-between gap-2 pointer-events-auto"
+      aria-label="Primary Navigation"
+    >
+      <a href="#top" class="flex items-center gap-2.5 pl-1 pr-2 group">
+        <span class="w-7 h-7 rounded-full bg-ink text-canvas flex items-center justify-center font-mono text-[11px] font-medium tracking-tight group-hover:scale-105 transition-transform">
+          {profile.identity.monogram}
+        </span>
+        <span class="font-sans font-medium text-sm tracking-tight text-ink hidden sm:inline">
+          {profile.identity.full_name}
+        </span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-1 text-xs font-medium text-muted">
+        <a href="#explore" class="px-3 py-1.5 rounded-full hover:text-ink hover:bg-subtle transition-colors">Explore</a>
+        <a href="#work" class="px-3 py-1.5 rounded-full hover:text-ink hover:bg-subtle transition-colors">Work</a>
+        <a href="#trajectory" class="px-3 py-1.5 rounded-full hover:text-ink hover:bg-subtle transition-colors">Trajectory</a>
+        <a href="#credentials" class="px-3 py-1.5 rounded-full hover:text-ink hover:bg-subtle transition-colors">Credentials</a>
+        <a
+          href="/cv.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-full text-accent hover:bg-accentSoft transition-colors font-mono text-[11px]"
+        >
+          CV ↗
+        </a>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-subtle/80 font-mono text-[11px] text-muted"
+          title={`Local Time (${profile.identity.timezone})`}
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-live live-dot"></span>
+          <span class="hidden sm:inline">{profile.identity.timezone_label}</span>
+          <span id="cet-clock" class="text-ink tabular-nums">--:--</span>
+        </div>
+
+        <button
+          id="theme-toggle"
+          type="button"
+          aria-label="Toggle Light and Dark Mode"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
+        >
+          <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top" class="max-w-5xl mx-auto px-5 sm:px-8 pt-28 sm:pt-36 pb-20">
+    <!-- =================================================================== -->
+    <!-- 01. ASYMMETRIC EDITORIAL HERO                                       -->
+    <!-- =================================================================== -->
+    <section class="pb-14 sm:pb-20">
+      <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-surface border border-hairline text-xs text-muted mb-8 sm:mb-10 reveal">
+        <span class="w-2 h-2 rounded-full bg-live live-dot shrink-0"></span>
+        <span class="font-medium text-ink">{profile.identity.short_title}</span>
+        <span class="hidden sm:inline opacity-40">·</span>
+        <span class="hidden sm:inline">{profile.identity.location_badge}</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+        <div class="lg:col-span-8 reveal">
+          <h1 class="font-sans font-medium text-[2.4rem] sm:text-[3.5rem] lg:text-[4.15rem] leading-[1.04] tracking-[-0.035em] text-ink">
+            {profile.hero.title_prefix}
+            <span class="font-serif italic font-normal text-accent text-[1.12em]">{profile.hero.title_em_1}</span>
+            {profile.hero.title_middle}
+            <span class="font-serif italic font-normal text-accent text-[1.12em]">{profile.hero.title_em_2}</span>
+          </h1>
+        </div>
+
+        <div class="lg:col-span-4 space-y-5 reveal">
+          <p class="text-sm sm:text-[0.95rem] leading-[1.7] text-muted">
+            {profile.hero.blurb}
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              id="hero-copy-btn"
+              type="button"
+              class="pill-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-ink text-canvas text-xs font-medium"
+            >
+              <span>Copy email</span>
+            </button>
+            <a
+              href="/cv.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface border border-hairline text-xs font-medium text-ink hover:border-accent/50"
+            >
+              <span>Download CV</span>
+              <span class="text-accent">↗</span>
+            </a>
+            <a
+              href="#work"
+              class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-muted hover:text-ink"
+            >
+              <span>Dossiers ↓</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 02. THE ARCHITECT'S PROMPT BAR (Interactive Exploration)            -->
+    <!-- =================================================================== -->
+    <section id="explore" class="pb-20 sm:pb-28 reveal">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+            Interactive Briefing
+          </span>
+          <span class="font-mono text-[11px] text-muted/80">
+            Grounded strictly in CV · {profile.meta.career_start_year}–{currentYear}
+          </span>
+        </div>
+
+        <form id="prompt-form" class="prompt-shell rounded-2xl p-2 sm:p-2.5 flex items-center gap-2">
+          <div class="pl-2.5 pr-1 flex items-center text-accent" aria-hidden="true">
+            <span class="font-mono text-sm font-medium">→</span>
+            <span class="prompt-caret inline-block w-1.5 h-4 bg-accent/80 ml-1 rounded-[1px]"></span>
+          </div>
+          <input
+            id="prompt-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Ask about my architecture, cloud migrations, AI/CUDA, or 20+ years in SRE..."
+            class="w-full bg-transparent text-sm sm:text-[0.95rem] text-ink placeholder:text-muted/70 focus:outline-none py-2"
+            aria-label={`Ask about ${profile.identity.full_name}'s career and architecture`}
+          />
+          <button
+            type="submit"
+            class="pill-btn shrink-0 px-4 py-2 rounded-xl bg-ink text-canvas font-mono text-xs font-medium"
+          >
+            Ask
+          </button>
+        </form>
+
+        <div class="flex flex-wrap items-center gap-2 mt-3.5 px-0.5">
+          {pillBriefings.map((b) => (
+            <button
+              type="button"
+              class="prompt-pill pill-btn px-3 py-1.5 rounded-full bg-surface border border-hairline text-xs text-muted hover:text-ink hover:border-ink/25"
+              data-query={b.key}
+            >
+              {b.pill_label}
+            </button>
+          ))}
+        </div>
+
+        <div id="briefing-panel" class="briefing-panel mt-4" aria-live="polite">
+          <div class="briefing-inner">
+            <div id="briefing-card" class="rounded-2xl bg-surface border border-hairline p-5 sm:p-6 shadow-sm">
+              <div class="flex items-start justify-between gap-4 pb-3 border-b border-hairline">
+                <div>
+                  <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-accent block">Architect's Briefing</span>
+                  <h3 id="briefing-title" class="font-serif italic text-xl sm:text-2xl text-ink mt-0.5"></h3>
+                </div>
+                <button
+                  id="briefing-clear"
+                  type="button"
+                  class="font-mono text-[11px] text-muted hover:text-ink px-2.5 py-1 rounded-full hover:bg-subtle transition-colors cursor-pointer"
+                >
+                  Clear ×
+                </button>
+              </div>
+              <p id="briefing-body" class="text-sm sm:text-[0.95rem] leading-[1.72] text-ink/90 mt-4"></p>
+              <div id="briefing-link-wrap" class="mt-3 hidden">
+                <a
+                  id="briefing-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 font-mono text-xs text-accent hover:underline"
+                ></a>
+              </div>
+              <div id="briefing-tags" class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-hairline"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 03. SELECTED IMPACT — ASYMMETRIC EDITORIAL BENTO GRID               -->
+    <!-- =================================================================== -->
+    <section id="work" class="py-14 sm:py-20 border-t border-hairline">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Selected Impact</span>
+          <h2 class="font-sans font-medium text-2xl sm:text-4xl tracking-[-0.03em] text-ink mt-1.5">
+            Architectural <span class="font-serif italic font-normal text-accent">Dossiers</span>
+          </h2>
+        </div>
+        <p class="text-xs sm:text-sm text-muted max-w-xs">
+          Select any dossier to inspect the full architectural context, stack, and measurable outcomes.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        {profile.dossiers.map((d) => {
+          const spanClass =
+            d.col_span === 7
+              ? 'md:col-span-7'
+              : d.col_span === 5
+                ? 'md:col-span-5'
+                : d.col_span === 6
+                  ? 'md:col-span-6'
+                  : 'md:col-span-12';
+          return (
+            <button
+              type="button"
+              class={`dossier-card bento-card ${spanClass} text-left rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[260px] group reveal cursor-pointer`}
+              data-dossier={d.id}
+            >
+              <div class="w-full">
+                <div class="flex items-center justify-between font-mono text-[11px] text-muted">
+                  <span>{d.kicker}</span>
+                  <span class="text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">↗</span>
+                </div>
+
+                {d.metric && (
+                  <div class="font-serif italic text-4xl sm:text-5xl text-accent mt-3 leading-none">
+                    {d.metric}
+                  </div>
+                )}
+
+                <h3
+                  class={`font-sans font-medium tracking-[-0.02em] text-ink ${
+                    d.metric ? 'text-lg sm:text-xl mt-2' : 'text-xl sm:text-2xl mt-4'
+                  }`}
+                >
+                  {d.title}
+                  {d.title_em && <span class="font-serif italic font-normal text-accent">{d.title_em}</span>}
+                </h3>
+
+                <p class="text-sm text-muted leading-relaxed mt-2.5 max-w-xl">
+                  {d.card_summary}
+                </p>
+              </div>
+
+              {d.card_tags ? (
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-hairline w-full">
+                  <div class="flex flex-wrap gap-1.5 font-mono text-[10px] text-muted">
+                    {d.card_tags.map((tag) => (
+                      <span class="px-2.5 py-1 rounded-full bg-subtle">{tag}</span>
+                    ))}
+                  </div>
+                  <span class="font-mono text-[11px] text-ink">{d.card_footer_right || 'Open Dossier →'}</span>
+                </div>
+              ) : (
+                <div class="flex items-center justify-between pt-5 mt-6 border-t border-hairline w-full font-mono text-[11px] text-muted">
+                  <span>{d.card_footer_left}</span>
+                  <span class="text-ink">{d.card_footer_right || 'Open Dossier →'}</span>
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 04. CAREER LEDGER                                                   -->
+    <!-- =================================================================== -->
+    <section id="trajectory" class="py-14 sm:py-20 border-t border-hairline">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+            Trajectory · {profile.meta.career_start_year} — Present
+          </span>
+          <h2 class="font-sans font-medium text-2xl sm:text-4xl tracking-[-0.03em] text-ink mt-1.5">
+            Career <span class="font-serif italic font-normal text-accent">Ledger</span>
+          </h2>
+        </div>
+        <span class="font-mono text-xs text-muted">Click any role to expand highlights</span>
+      </div>
+
+      <div class="border-t border-hairline reveal">
+        {profile.experience.map((job) => {
+          const isOpen = Boolean(job.default_open);
+          return (
+            <div class="border-b border-hairline">
+              <button
+                type="button"
+                class="ledger-trigger w-full py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left group cursor-pointer"
+                aria-expanded={String(isOpen)}
+              >
+                <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+                  <span class="font-sans font-medium text-lg sm:text-xl text-ink group-hover:text-accent transition-colors">
+                    {job.company}
+                  </span>
+                  <span class="text-sm text-muted">
+                    {job.role} · {job.location}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-5">
+                  <span class="font-mono text-xs text-muted tabular-nums">
+                    {job.start_date} — {job.end_date}
+                  </span>
+                  <span
+                    class={`ledger-icon font-mono text-base w-4 text-center ${
+                      isOpen ? 'text-accent' : 'text-muted group-hover:text-accent'
+                    }`}
+                  >
+                    {isOpen ? '−' : '+'}
+                  </span>
+                </div>
+              </button>
+              <div class={`ledger-body ${isOpen ? 'is-open' : ''}`}>
+                <div class="ledger-inner pb-6 pr-2 sm:pr-10">
+                  <ul class="space-y-2 text-sm text-muted leading-relaxed">
+                    {job.highlights.map((h) => (
+                      <li>
+                        <strong class="text-ink font-medium">{h.label}:</strong> {h.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 05. TECHNICAL MATRIX & CREDENTIALS                                  -->
+    <!-- =================================================================== -->
+    <section id="credentials" class="py-14 sm:py-20 border-t border-hairline">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
+        <!-- Left Column: Filterable Capability Index -->
+        <div class="lg:col-span-5 reveal">
+          <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Capability Index</span>
+          <h2 class="font-sans font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mt-1.5">
+            Technical <span class="font-serif italic font-normal text-accent">Matrix</span>
+          </h2>
+
+          <div class="flex flex-wrap gap-1.5 mt-5 mb-6" role="tablist">
+            <button
+              type="button"
+              class="filter-pill cap-filter active px-3 py-1 rounded-full border border-hairline font-mono text-[11px]"
+              data-cap="all"
+            >
+              All
+            </button>
+            {profile.skills.web_groups.map((g) => (
+              <button
+                type="button"
+                class="filter-pill cap-filter px-3 py-1 rounded-full border border-hairline font-mono text-[11px] text-muted"
+                data-cap={g.id}
+              >
+                {g.filter_label}
+              </button>
+            ))}
+          </div>
+
+          <div class="space-y-4">
+            {profile.skills.web_groups.map((g) => (
+              <div class="cap-group p-4 rounded-2xl bg-surface border border-hairline" data-cap={g.id}>
+                <div class="font-mono text-[10px] uppercase tracking-widest text-accent mb-2">{g.heading}</div>
+                <div class="flex flex-wrap gap-1.5 text-xs text-ink/90">
+                  {g.items.map((item) => (
+                    <span class="px-2.5 py-1 rounded-md bg-subtle">{item}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <!-- Right Column: Education + Filterable Certifications -->
+        <div class="lg:col-span-7 space-y-10 reveal">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Academic Foundations</span>
+            <h2 class="font-sans font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mt-1.5">
+              Education &amp; <span class="font-serif italic font-normal text-accent">Credentials</span>
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+              {profile.education.map((edu) => (
+                <div class="p-5 rounded-2xl bg-surface border border-hairline">
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-muted">{edu.location}</span>
+                  <h3 class="font-sans font-medium text-base text-ink mt-1">{edu.institution}</h3>
+                  <p class="font-mono text-xs text-accent mt-0.5">{edu.short_degree}</p>
+                  <p class="text-xs text-muted leading-relaxed mt-2.5">
+                    {edu.web_summary}
+                    {edu.thesis && (
+                      <>
+                        {' '}
+                        Thesis:{' '}
+                        <a
+                          href={edu.thesis.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-ink underline decoration-accent/50 hover:text-accent transition-colors"
+                        >
+                          <em>“{edu.thesis.title}”</em> ↗
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                {totalCerts} Verified Certifications
+              </span>
+              <div class="flex flex-wrap gap-1.5" role="tablist">
+                <button
+                  type="button"
+                  class="filter-pill cert-filter active px-2.5 py-1 rounded-full border border-hairline font-mono text-[10px]"
+                  data-vendor="all"
+                >
+                  All ({totalCerts})
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill cert-filter px-2.5 py-1 rounded-full border border-hairline font-mono text-[10px] text-muted"
+                  data-vendor="gcp"
+                >
+                  Google Cloud ({gcpCount})
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill cert-filter px-2.5 py-1 rounded-full border border-hairline font-mono text-[10px] text-muted"
+                  data-vendor="aws"
+                >
+                  AWS ({awsCount})
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill cert-filter px-2.5 py-1 rounded-full border border-hairline font-mono text-[10px] text-muted"
+                  data-vendor="sec"
+                >
+                  Security &amp; Net ({secCount})
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-surface border border-hairline divide-y divide-hairline overflow-hidden">
+              {profile.certifications.map((cert) => (
+                <div
+                  class="cert-item px-4 py-3 flex items-baseline justify-between gap-3 text-xs sm:text-sm"
+                  data-vendor={cert.vendor_group}
+                >
+                  <div class="flex items-baseline gap-3">
+                    <span class="font-mono text-[11px] text-accent">{cert.year}</span>
+                    <span class="text-ink">{cert.name}</span>
+                  </div>
+                  <span class="font-mono text-[10px] text-muted shrink-0">{cert.badge}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 06. EDITORIAL FOOTER                                                -->
+    <!-- =================================================================== -->
+    <footer class="pt-16 sm:pt-24 pb-8 border-t border-hairline reveal">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div>
+          <h2 class="font-sans font-medium text-3xl sm:text-5xl tracking-[-0.035em] text-ink leading-[1.06]">
+            {profile.hero.footer_cta_prefix}
+            <span class="font-serif italic font-normal text-accent">{profile.hero.footer_cta_em}</span>
+          </h2>
+          <div class="flex flex-wrap items-center gap-3 mt-6">
+            <button
+              id="footer-copy-btn"
+              type="button"
+              class="pill-btn px-4 py-2 rounded-full bg-ink text-canvas text-xs font-medium"
+            >
+              Copy {profile.identity.email}
+            </button>
+            <a
+              href={`mailto:${profile.identity.email}`}
+              class="pill-btn px-4 py-2 rounded-full bg-surface border border-hairline text-xs font-medium text-ink"
+            >
+              Open Mail ↗
+            </a>
+            <a
+              href="/cv.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-btn px-4 py-2 rounded-full bg-surface border border-hairline text-xs font-medium text-accent hover:border-accent/50"
+            >
+              Download CV (PDF) ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:items-end gap-2 font-mono text-xs text-muted">
+          {profile.privacy.show_phone_on_web && (
+            <a href={`tel:${profile.identity.phone_href}`} class="hover:text-ink transition-colors">
+              {profile.identity.phone_display}
+            </a>
+          )}
+          <a
+            href={profile.identity.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-ink transition-colors"
+          >
+            github.com/{profile.identity.links.github_handle} ↗
+          </a>
+          <a
+            href={profile.identity.links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-ink transition-colors"
+          >
+            linkedin.com/in/{profile.identity.links.linkedin_handle} ↗
+          </a>
+          <a
+            href="/cv.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-ink transition-colors"
+          >
+            {profile.identity.links.website_display}/cv.pdf ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-14 pt-6 border-t border-hairline flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[11px] text-muted">
+        <span>Editorial portfolio · {profile.identity.full_name} · Built from SSOT</span>
+        <a href="#top" class="hover:text-ink transition-colors">Back to top ↑</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER EDITORIAL DOSSIER DRAWER                                   -->
+  <!-- ===================================================================== -->
+  <div
+    id="dossier-drawer"
+    class="drawer-backdrop fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+  >
+    <div class="drawer-panel w-full max-w-lg bg-surface text-ink h-full overflow-y-auto border-l border-hairline p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+      <div>
+        <div class="flex items-center justify-between pb-5 border-b border-hairline">
+          <span id="drawer-kicker" class="font-mono text-[11px] uppercase tracking-[0.14em] text-accent"></span>
+          <button
+            id="drawer-close"
+            type="button"
+            class="w-8 h-8 rounded-full bg-subtle flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer"
+            aria-label="Close dossier"
+          >
+            ×
+          </button>
+        </div>
+
+        <h3 id="drawer-title" class="font-sans font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mt-6 leading-tight"></h3>
+        <p id="drawer-meta" class="font-mono text-xs text-muted mt-2"></p>
+
+        <div class="mt-6 p-4 rounded-xl bg-subtle border border-hairline">
+          <span class="font-mono text-[10px] uppercase tracking-widest text-accent block">Measurable Outcome</span>
+          <p id="drawer-outcome" class="text-sm font-medium text-ink mt-1"></p>
+        </div>
+
+        <div class="mt-6 space-y-4">
+          <span class="font-mono text-[10px] uppercase tracking-widest text-muted block">Architectural Context</span>
+          <p id="drawer-context" class="text-sm leading-[1.75] text-muted"></p>
+          <ul id="drawer-bullets" class="space-y-2.5 text-sm text-ink/90 leading-relaxed pt-1"></ul>
+          <div id="drawer-ext-wrap" class="pt-2 hidden">
+            <a
+              id="drawer-ext-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 font-mono text-xs text-accent hover:underline"
+            ></a>
+          </div>
+        </div>
+
+        <div class="mt-7 pt-5 border-t border-hairline">
+          <span class="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2.5">Core Stack</span>
+          <div id="drawer-stack" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="mt-8 pt-4 border-t border-hairline flex items-center justify-between font-mono text-[11px] text-muted">
+        <span>Press ESC to close</span>
+        <button id="drawer-copy-btn" type="button" class="text-ink hover:text-accent transition-colors cursor-pointer">
+          Contact about this →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SSOT Client Payload -->
+  <script id="ssot-data" type="application/json" set:html={JSON.stringify(clientPayload)}></script>
+
+  <!-- Interactive Scripts -->
+  <script is:inline>
+    (function () {
+      'use strict';
+
+      const dataEl = document.getElementById('ssot-data');
+      const SSOT = dataEl ? JSON.parse(dataEl.textContent || '{}') : {};
+
+      // 1. Theme Toggle (Atelier Terracotta Light / Nocturne Dark)
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const iconSun = document.getElementById('icon-sun');
+      const iconMoon = document.getElementById('icon-moon');
+
+      function applyTheme(isDark) {
+        htmlEl.classList.toggle('dark', isDark);
+        if (iconSun && iconMoon) {
+          iconSun.classList.toggle('hidden', !isDark);
+          iconMoon.classList.toggle('hidden', isDark);
+        }
+      }
+
+      applyTheme(htmlEl.classList.contains('dark'));
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const nextDark = !htmlEl.classList.contains('dark');
+          applyTheme(nextDark);
+          try { localStorage.setItem('jpg-theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+        });
+      }
+
+      // 2. Live Local Clock
+      function updateClock() {
+        try {
+          const formatted = new Intl.DateTimeFormat('en-GB', {
+            timeZone: SSOT.timezone || 'Europe/Madrid',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).format(new Date());
+          const el = document.getElementById('cet-clock');
+          if (el) el.textContent = formatted;
+        } catch (e) {}
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      // 3. Scroll-Triggered Reveals
+      const reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+        );
+        reveals.forEach((el) => observer.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      // 4. The Architect's Prompt Bar (SSOT-powered)
+      const promptForm = document.getElementById('prompt-form');
+      const promptInput = document.getElementById('prompt-input');
+      const briefingPanel = document.getElementById('briefing-panel');
+      const briefingCard = document.getElementById('briefing-card');
+      const briefingTitle = document.getElementById('briefing-title');
+      const briefingBody = document.getElementById('briefing-body');
+      const briefingLinkWrap = document.getElementById('briefing-link-wrap');
+      const briefingLink = document.getElementById('briefing-link');
+      const briefingTags = document.getElementById('briefing-tags');
+      const briefingClear = document.getElementById('briefing-clear');
+
+      const briefingList = Array.isArray(SSOT.briefings) ? SSOT.briefings : [];
+      const briefingByKey = Object.fromEntries(briefingList.map((b) => [b.key, b]));
+
+      function resolveQuery(raw) {
+        const q = raw.toLowerCase();
+        for (const b of briefingList) {
+          if (Array.isArray(b.keywords) && b.keywords.some((kw) => q.includes(kw.toLowerCase()))) {
+            return b;
+          }
+        }
+        return SSOT.fallback;
+      }
+
+      function showBriefing(data) {
+        if (!data) return;
+        briefingTitle.textContent = data.title;
+        briefingBody.textContent = data.body;
+
+        if (data.link && briefingLinkWrap && briefingLink) {
+          briefingLink.href = data.link.url;
+          briefingLink.textContent = `${data.link.label} ↗`;
+          briefingLinkWrap.classList.remove('hidden');
+        } else if (briefingLinkWrap) {
+          briefingLinkWrap.classList.add('hidden');
+        }
+
+        briefingTags.innerHTML = (data.tags || [])
+          .map((t) => `<span class="px-2.5 py-1 rounded-full bg-subtle font-mono text-[10px] text-muted">${t}</span>`)
+          .join('');
+        briefingPanel.classList.add('is-open');
+        briefingCard.classList.remove('briefing-animate');
+        void briefingCard.offsetWidth;
+        briefingCard.classList.add('briefing-animate');
+      }
+
+      if (promptForm) {
+        promptForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = promptInput.value.trim();
+          if (!val) return;
+          showBriefing(resolveQuery(val));
+        });
+      }
+
+      document.querySelectorAll('.prompt-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const key = pill.getAttribute('data-query');
+          promptInput.value = pill.textContent.trim();
+          showBriefing(briefingByKey[key] || SSOT.fallback);
+        });
+      });
+
+      if (briefingClear) {
+        briefingClear.addEventListener('click', () => {
+          briefingPanel.classList.remove('is-open');
+          promptInput.value = '';
+        });
+      }
+
+      // 5. Slide-Over Editorial Dossier Drawer
+      const drawer = document.getElementById('dossier-drawer');
+      const drawerClose = document.getElementById('drawer-close');
+      const dKicker = document.getElementById('drawer-kicker');
+      const dTitle = document.getElementById('drawer-title');
+      const dMeta = document.getElementById('drawer-meta');
+      const dOutcome = document.getElementById('drawer-outcome');
+      const dContext = document.getElementById('drawer-context');
+      const dBullets = document.getElementById('drawer-bullets');
+      const dExtWrap = document.getElementById('drawer-ext-wrap');
+      const dExtLink = document.getElementById('drawer-ext-link');
+      const dStack = document.getElementById('drawer-stack');
+
+      function openDrawer(id) {
+        const d = SSOT.dossiers && SSOT.dossiers[id];
+        if (!d || !drawer) return;
+        dKicker.textContent = d.kicker;
+        dTitle.textContent = d.drawer_title;
+        dMeta.textContent = d.drawer_meta;
+        dOutcome.textContent = d.outcome;
+        dContext.textContent = d.context;
+        dBullets.innerHTML = (d.bullets || [])
+          .map((b) => `<li class="flex gap-2.5"><span class="text-accent font-mono">→</span><span>${b}</span></li>`)
+          .join('');
+        if (d.external_link && dExtWrap && dExtLink) {
+          dExtLink.href = d.external_link.url;
+          dExtLink.textContent = `${d.external_link.label} ↗`;
+          dExtWrap.classList.remove('hidden');
+        } else if (dExtWrap) {
+          dExtWrap.classList.add('hidden');
+        }
+        dStack.innerHTML = (d.stack || [])
+          .map((s) => `<span class="px-2.5 py-1 rounded-full bg-subtle font-mono text-[11px] text-ink">${s}</span>`)
+          .join('');
+        drawer.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeDrawer() {
+        if (!drawer) return;
+        drawer.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.dossier-card').forEach((card) => {
+        card.addEventListener('click', () => openDrawer(card.getAttribute('data-dossier')));
+      });
+
+      if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+      if (drawer) {
+        drawer.addEventListener('click', (e) => {
+          if (e.target === drawer) closeDrawer();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDrawer();
+      });
+
+      // 6. Career Ledger Accordions
+      document.querySelectorAll('.ledger-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const body = btn.nextElementSibling;
+          const icon = btn.querySelector('.ledger-icon');
+          const isOpen = body.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', String(isOpen));
+          if (icon) {
+            icon.textContent = isOpen ? '−' : '+';
+            icon.classList.toggle('text-accent', isOpen);
+            icon.classList.toggle('text-muted', !isOpen);
+          }
+        });
+      });
+
+      // 7. Capability Index Filter
+      const capBtns = document.querySelectorAll('.cap-filter');
+      const capGroups = document.querySelectorAll('.cap-group');
+      capBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-cap');
+          capBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          capGroups.forEach((g) => {
+            g.style.display = target === 'all' || g.getAttribute('data-cap') === target ? '' : 'none';
+          });
+        });
+      });
+
+      // 8. Certifications Vendor Filter
+      const certBtns = document.querySelectorAll('.cert-filter');
+      const certItems = document.querySelectorAll('.cert-item');
+      certBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const vendor = btn.getAttribute('data-vendor');
+          certBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          certItems.forEach((item) => {
+            item.style.display = vendor === 'all' || item.getAttribute('data-vendor') === vendor ? '' : 'none';
+          });
+        });
+      });
+
+      // 9. One-Click Email Copy + Toast
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function copyEmail() {
+        const email = SSOT.email || 'jpgallardo@gmail.com';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).catch(() => {});
+        } else {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = email;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (e) {}
+        }
+        if (toast) {
+          clearTimeout(toastTimer);
+          toast.classList.add('is-shown');
+          toastTimer = setTimeout(() => toast.classList.remove('is-shown'), 2500);
+        }
+      }
+
+      ['hero-copy-btn', 'footer-copy-btn', 'drawer-copy-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', copyEmail);
+      });
+    })();
+  </script>
+</Layout>
