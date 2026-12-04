@@ -31,11 +31,13 @@ You are operating inside **`jpg-cv-ssot`**, a GitOps Single Source of Truth (SSO
 | Add new schema fields or adjust validation / LinkedIn limits | `scripts/lib/load-profile.mjs` |
 | Modify web layout, sections, SEO/JSON-LD, theme CSS variables | `src/pages/index.astro`, `src/layouts/Layout.astro`, `src/styles/global.css` |
 | Modify LaTeX CV typography, spacing, or sections | `templates/cv.tex.njk` (editorial) & `templates/cv-ats.tex.njk` (ATS) (delimiters: `<< >>`, `<% %>`) |
-| Modify ATS / AI formats (DOCX, TXT, LLM MD, JSON Resume) | `scripts/build-ats.mjs` |
+| Modify ATS / AI formats (DOCX, TXT, LLM MD, JSON Resume + `/llms.txt` & `/cv.json`) | `scripts/build-ats.mjs` |
+| Modify dynamic OpenGraph card (`/og-card.png`) | `scripts/build-og.mjs` |
+| Modify automated test suite (escaping, Prompt Bar, ATS `pdftotext`, privacy anti-leak) | `tests/pipeline.test.mjs` |
 | Modify Notion Markdown formatting | `scripts/build-notion.mjs` |
 | Modify LinkedIn export formatting or diff logic | `scripts/build-linkedin.mjs` |
 | Modify CI/CD pipeline, GitHub Releases, or LinkedIn auto-baseline | `.github/workflows/sync-profile.yml`, `.github/workflows/mark-linkedin-synced.yml` |
-| Deep architectural & format guides | `docs/ARCHITECTURE.md`, `docs/FORMATS.md` |
+| Deep architectural, format & backlog guides | `docs/ARCHITECTURE.md`, `docs/FORMATS.md`, `TODO.md` |
 
 ---
 

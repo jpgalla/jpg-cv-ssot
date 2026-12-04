@@ -184,11 +184,9 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 
 ---
 
-## Planned Improvements / Backlog
+## Planned Improvements / TO-DO
 
-- [ ] **Blog & Technical Architecture Notes (`/writing`):** Enable `@astrojs/mdx` + Astro Content Collections for publishing long-form SRE/AI infrastructure articles and diagrams directly from this repo.
-- [ ] **Upgrade GitHub Actions to Node 24 native action versions:** Bump `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `actions/github-script` once Node 24 native majors are finalized to eliminate deprecation annotations.
-- [ ] **Role-Tailored CV Variants:** Support optional tag-based filters in `build-latex.mjs` and `build-ats.mjs` (e.g., `sre`, `ai-infra`, `architect`) to generate targeted 2-page PDFs/DOCX from the same `data/profile.yaml`.
+See [`TODO.md`](TODO.md) for the tracked backlog of optional enhancements, future extensions (blog/MDX, role-tailored CV variants, clickable `.docx` hyperlinks, external link checker), and pending manual actions.
 
 ---
 
@@ -200,12 +198,12 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 ├── .claude/skills/cv-ssot-admin/
 │   └── SKILL.md                  # Claude Code skill entrypoint
 ├── .github/workflows/
-│   ├── mark-linkedin-synced.yml  # Auto-records LinkedIn baseline (issue close / 1-click)
-│   └── sync-profile.yml          # CI/CD: validate -> PDF -> Astro -> deploy -> Notion -> LinkedIn issue
+│   ├── mark-linkedin-synced.yml  # Auto-records LinkedIn baseline (with PR fallback for protected main)
+│   └── sync-profile.yml          # CI/CD: PR verification + main deploy, deduped Releases & LinkedIn issue
 ├── data/
 │   └── profile.yaml              # ⭐ Single Source of Truth (edit only this file)
 ├── docs/
-│   ├── ARCHITECTURE.md           # Low-level architecture, component specs & sequence flows
+│   ├── ARCHITECTURE.md           # Low-level architecture, component specs, Ruleset & sequence flows
 │   └── FORMATS.md                # ATS, AI recruitment agent & human CV format decision guide
 ├── public/
 │   ├── .nojekyll                 # Ensures GitHub Pages serves _astro/ assets
@@ -213,26 +211,32 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 │   └── robots.txt                # Search engine rules
 ├── scripts/
 │   ├── lib/
-│   │   ├── latex-escape.mjs      # Safe LaTeX escaping & hex formatting
-│   │   └── load-profile.mjs      # YAML loader + Zod schema + LinkedIn limit checks
-│   ├── build-ats.mjs             # Generates DOCX, TXT, LLM Markdown & JSON Resume v1.0
-│   ├── build-latex.mjs           # Renders & compiles private, public & ATS LaTeX CVs
+│   │   ├── latex-escape.mjs      # Single-pass LaTeX escaping & hex formatting
+│   │   ├── load-profile.mjs      # YAML loader + Zod schema + unified skills + LinkedIn limit checks
+│   │   ├── pdf-utils.mjs         # Cross-engine PDF page counter (Tectonic/pdflatex/xelatex)
+│   │   └── prompt-matcher.mjs    # Word-boundary & specificity scoring for Prompt Bar
+│   ├── build-ats.mjs             # Generates DOCX, TXT, LLM MD, JSON Resume + public /llms.txt & /cv.json
+│   ├── build-latex.mjs           # Renders & compiles private, public & ATS PDFs (2-page guard)
 │   ├── build-linkedin.mjs        # Generates copy-ready LinkedIn pack + diff status
 │   ├── build-notion.mjs          # Generates Notion Markdown
+│   ├── build-og.mjs              # Dynamically renders public/og-card.png via @resvg/resvg-js
 │   ├── mark-linkedin-synced.mjs  # Snapshots LinkedIn baseline into state/
-│   ├── sync-notion.mjs           # Direct Notion API push
+│   ├── sync-notion.mjs           # Optional direct Notion API push
 │   └── validate.mjs              # CLI validator
 ├── src/
-│   ├── layouts/Layout.astro      # HTML shell, theme token injection, SEO & JSON-LD
-│   ├── pages/index.astro         # Editorial portfolio (100% SSOT-driven)
+│   ├── layouts/Layout.astro      # HTML shell, theme tokens, SEO/OG, JSON-LD & AI discovery links
+│   ├── pages/index.astro         # Editorial portfolio (100% SSOT-driven, accessible Drawer)
 │   └── styles/global.css         # Tailwind v4 + tactile transitions & motion
 ├── state/
-│   └── linkedin_synced.json      # Tracks last synced LinkedIn projection (managed by CI)
+│   └── linkedin_synced.json      # Tracks last synced LinkedIn projection (managed via CI)
 ├── templates/
 │   ├── cv-ats.tex.njk            # Single-column ATS LaTeX template (no icons, glyphtounicode)
 │   └── cv.tex.njk                # Awesome-CV Terracotta Nunjucks -> LaTeX template
+├── tests/
+│   └── pipeline.test.mjs         # Automated suite: escaping, skills, Prompt Bar, ATS pdftotext & privacy anti-leak
 ├── AGENTS.md                     # Universal agent rules (Antigravity / OpenCode / Codex)
 ├── CLAUDE.md                     # Claude Code rules entrypoint
+├── TODO.md                       # Tracked backlog & future improvements
 ├── astro.config.mjs
 ├── package.json
 ├── tsconfig.json
