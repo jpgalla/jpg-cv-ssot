@@ -44,6 +44,7 @@ Modern hiring pipelines split into **three distinct consumers**, each with confl
 
 - **Sending to a person?** → `juan_perez_cv_private.pdf`
 - **Posting publicly online?** → `https://jpgalla.github.io/cv.pdf` (`juan_perez_cv_public.pdf`)
+- **Public AI discovery (no phone)?** → `https://jpgalla.github.io/llms.txt` and `https://jpgalla.github.io/cv.json` (auto-linked via `<link rel="alternate">` in HTML)
 - **Uploading to a corporate job portal (Workday / Greenhouse / Lever / Taleo)?** → `juan_perez_cv_ats.pdf` (or `juan_perez_cv_ats.docx` if the portal asks for Word)
 - **Recruiting agency asks for an editable CV?** → `juan_perez_cv_ats.docx`
 - **Pasting into a plain-text form or quick prompt?** → `juan_perez_cv_ats.txt`

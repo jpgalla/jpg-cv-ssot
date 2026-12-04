@@ -113,3 +113,49 @@ describe('Generated artifacts integrity (ATS, JSON Resume & PDF page guard)', ()
     }
   });
 });
+
+describe('Public web build completeness & privacy anti-leak guardrails', () => {
+  const profile = loadProfile();
+  const webDir = path.join(ROOT_DIR, 'dist', 'web');
+  const phoneTokens = [
+    profile.identity.phone_display,
+    profile.identity.phone_cv,
+    profile.identity.phone_href,
+    profile.identity.phone_href.replace(/^\+\d{2}/, ''), // local 9-digit subscriber number
+  ].filter(Boolean);
+
+  it('ships all required public assets in dist/web/', () => {
+    for (const rel of ['index.html', 'cv.pdf', 'cv.json', 'llms.txt', 'og-card.png', 'favicon.svg', 'robots.txt']) {
+      const fullPath = path.join(webDir, rel);
+      assert.ok(fs.existsSync(fullPath), `Missing public asset dist/web/${rel}`);
+      assert.ok(fs.statSync(fullPath).size > 0, `Public asset dist/web/${rel} is empty`);
+    }
+  });
+
+  it('never leaks private phone number into public web HTML, llms.txt, or cv.json', () => {
+    if (profile.privacy.show_phone_on_web) return;
+    for (const rel of ['index.html', 'llms.txt', 'cv.json']) {
+      const content = fs.readFileSync(path.join(webDir, rel), 'utf8');
+      for (const token of phoneTokens) {
+        assert.ok(
+          !content.includes(token),
+          `PRIVACY LEAK: dist/web/${rel} contains phone token "${token}" while show_phone_on_web is false`
+        );
+      }
+    }
+  });
+
+  it('never leaks private phone number into public cv.pdf when pdftotext is installed', () => {
+    if (profile.privacy.show_phone_in_public_cv) return;
+    const check = spawnSync('pdftotext', ['-v'], { stdio: 'ignore' });
+    if (check.status !== 0) return;
+    const pubPdf = path.join(ROOT_DIR, 'dist', 'cv', 'juan_perez_cv_public.pdf');
+    const extracted = execFileSync('pdftotext', [pubPdf, '-'], { encoding: 'utf8' });
+    for (const token of phoneTokens) {
+      assert.ok(
+        !extracted.includes(token),
+        `PRIVACY LEAK: juan_perez_cv_public.pdf contains phone token "${token}" while show_phone_in_public_cv is false`
+      );
+    }
+  });
+});

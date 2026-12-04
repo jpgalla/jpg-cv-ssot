@@ -13,15 +13,18 @@ import { loadProfile, ROOT_DIR } from './lib/load-profile.mjs';
 
 const profile = loadProfile();
 const outDir = path.join(ROOT_DIR, 'dist', 'ats');
+const publicDir = path.join(ROOT_DIR, 'public');
 fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(publicDir, { recursive: true });
 
 const allSkillEntries = profile.skills.cv_columns.flat();
-const includePhone = profile.privacy.show_phone_in_private_cv;
+const includePhonePrivate = profile.privacy.show_phone_in_private_cv;
+const includePhonePublic = profile.privacy.show_phone_on_web;
 
 // =============================================================================
 // 1. PLAIN TEXT ATS (.txt) — Zero special glyphs, linear reading order
 // =============================================================================
-function buildAtsTxt() {
+function buildAtsTxt(withPhone = includePhonePrivate) {
   const sep = '='.repeat(78);
   const sub = '-'.repeat(78);
   const lines = [];
@@ -31,7 +34,7 @@ function buildAtsTxt() {
   lines.push(
     [
       `Location: ${profile.identity.location_badge}`,
-      ...(includePhone ? [`Phone: ${profile.identity.phone_display}`] : []),
+      ...(withPhone ? [`Phone: ${profile.identity.phone_display}`] : []),
       `Email: ${profile.identity.email}`,
     ].join(' | ')
   );
@@ -104,7 +107,7 @@ function buildAtsTxt() {
 // =============================================================================
 // 2. LLM / AI RECRUITMENT AGENT MARKDOWN (_llm.md) — Semantic + YAML Frontmatter
 // =============================================================================
-function buildLlmMarkdown() {
+function buildLlmMarkdown(withPhone = includePhonePrivate) {
   const lines = [];
   lines.push('---');
   lines.push(`name: "${profile.identity.full_name}"`);
@@ -114,7 +117,7 @@ function buildLlmMarkdown() {
   lines.push(`location: "${profile.identity.location_badge}"`);
   lines.push(`experience_since: ${profile.meta.career_start_year}`);
   lines.push(`email: "${profile.identity.email}"`);
-  if (includePhone) {
+  if (withPhone) {
     lines.push(`phone: "${profile.identity.phone_display}"`);
   }
   lines.push(`website: "${profile.identity.links.website}"`);
@@ -177,14 +180,14 @@ function buildLlmMarkdown() {
 // =============================================================================
 // 3. JSON RESUME v1.0 (.json) — Standard Open Machine-Readable Schema
 // =============================================================================
-function buildJsonResume() {
+function buildJsonResume(withPhone = includePhonePrivate) {
   return {
     $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
     basics: {
       name: profile.identity.full_name,
       label: profile.identity.headline,
       email: profile.identity.email,
-      ...(includePhone ? { phone: profile.identity.phone_display } : {}),
+      ...(withPhone ? { phone: profile.identity.phone_display } : {}),
       url: profile.identity.links.website,
       summary: profile.summary.paragraphs.join('\n\n'),
       location: {
@@ -325,7 +328,7 @@ async function buildAtsDocx() {
         new TextRun({
           text: [
             profile.identity.location_badge,
-            ...(includePhone ? [profile.identity.phone_display] : []),
+            ...(includePhonePrivate ? [profile.identity.phone_display] : []),
             profile.identity.email,
           ].join('  |  '),
           size: 19,
@@ -473,20 +476,29 @@ async function buildAtsDocx() {
   return Packer.toBuffer(doc);
 }
 
-// Write all ATS & AI-agent outputs
+// Write private ATS & AI-agent outputs (for GitHub Releases)
 const txtPath = path.join(outDir, 'juan_perez_cv_ats.txt');
-fs.writeFileSync(txtPath, buildAtsTxt(), 'utf8');
+fs.writeFileSync(txtPath, buildAtsTxt(includePhonePrivate), 'utf8');
 console.log(`✔ Generated ${path.relative(ROOT_DIR, txtPath)}`);
 
 const llmPath = path.join(outDir, 'juan_perez_cv_llm.md');
-fs.writeFileSync(llmPath, buildLlmMarkdown(), 'utf8');
+fs.writeFileSync(llmPath, buildLlmMarkdown(includePhonePrivate), 'utf8');
 console.log(`✔ Generated ${path.relative(ROOT_DIR, llmPath)}`);
 
 const jsonPath = path.join(outDir, 'juan_perez_cv.json');
-fs.writeFileSync(jsonPath, JSON.stringify(buildJsonResume(), null, 2), 'utf8');
+fs.writeFileSync(jsonPath, JSON.stringify(buildJsonResume(includePhonePrivate), null, 2), 'utf8');
 console.log(`✔ Generated ${path.relative(ROOT_DIR, jsonPath)}`);
 
 const docxPath = path.join(outDir, 'juan_perez_cv_ats.docx');
 const docxBuffer = await buildAtsDocx();
 fs.writeFileSync(docxPath, docxBuffer);
 console.log(`✔ Generated ${path.relative(ROOT_DIR, docxPath)}`);
+
+// Write public AI-discoverable outputs (respecting privacy.show_phone_on_web)
+const publicLlmsPath = path.join(publicDir, 'llms.txt');
+fs.writeFileSync(publicLlmsPath, buildLlmMarkdown(includePhonePublic), 'utf8');
+console.log(`✔ Generated ${path.relative(ROOT_DIR, publicLlmsPath)}`);
+
+const publicJsonPath = path.join(publicDir, 'cv.json');
+fs.writeFileSync(publicJsonPath, JSON.stringify(buildJsonResume(includePhonePublic), null, 2), 'utf8');
+console.log(`✔ Generated ${path.relative(ROOT_DIR, publicJsonPath)}`);

@@ -1,6 +1,8 @@
 name: Sync Digital Profile (SSOT → Web, PDF, ATS, Releases, LinkedIn)
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -31,6 +33,7 @@ jobs:
     env:
       HAS_PAGES_DEPLOY_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
       HAS_NOTION_TOKEN: ${{ secrets.NOTION_TOKEN != '' }}
+      TECTONIC_TAG: "tectonic@0.17.0"
     steps:
       - name: Checkout private SSOT repo
         uses: actions/checkout@v4
@@ -47,13 +50,13 @@ jobs:
       - name: Validate profile.yaml & LinkedIn character limits
         run: npm run validate
 
-      - name: Install Tectonic (prebuilt static musl binary) & poppler-utils
+      - name: Install pinned Tectonic (${{ env.TECTONIC_TAG }}), poppler-utils & DejaVu fonts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils
-          gh release download --repo tectonic-typesetting/tectonic --pattern '*x86_64-unknown-linux-musl.tar.gz' --dir /tmp/tectonic
+          sudo apt-get install -y --no-install-recommends poppler-utils fonts-dejavu-core
+          gh release download "${TECTONIC_TAG}" --repo tectonic-typesetting/tectonic --pattern '*x86_64-unknown-linux-musl.tar.gz' --dir /tmp/tectonic
           tar -xzf /tmp/tectonic/*x86_64-unknown-linux-musl.tar.gz -C /tmp/tectonic
           sudo install -m 0755 /tmp/tectonic/tectonic /usr/local/bin/tectonic
           tectonic --version
@@ -69,22 +72,25 @@ jobs:
       - name: Generate LaTeX CVs & compile private, public, and ATS PDFs (2-page guard)
         run: npm run build:latex
 
-      - name: Generate ATS & AI recruitment agent formats (DOCX, TXT, LLM MD, JSON Resume)
+      - name: Generate ATS & AI formats (DOCX, TXT, LLM MD, JSON Resume + public /llms.txt & /cv.json)
         run: npm run build:ats
 
-      - name: Run automated test suite (escaping, Prompt Bar, JSON Resume, PDF pages, ATS pdftotext)
-        run: npm test
+      - name: Generate dynamic OpenGraph social preview card (/og-card.png)
+        run: npm run build:og
 
       - name: Generate Notion Markdown & LinkedIn Sync Pack
         run: |
           npm run build:notion
           npm run build:linkedin
 
-      - name: Build Astro static portfolio (with /cv.pdf and /og-card.png)
+      - name: Build Astro static portfolio (with /cv.pdf, /cv.json, /llms.txt, /og-card.png)
         run: npm run build:web
 
+      - name: Run automated test suite (escaping, Prompt Bar, JSON Resume, 2-page PDF, ATS pdftotext, privacy anti-leak)
+        run: npm test
+
       - name: Deploy static site to jpgalla/jpgalla.github.io
-        if: env.HAS_PAGES_DEPLOY_TOKEN == 'true'
+        if: github.event_name != 'pull_request' && env.HAS_PAGES_DEPLOY_TOKEN == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           personal_token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
@@ -96,7 +102,7 @@ jobs:
           commit_message: "chore: sync portfolio & cv.pdf from jpg-cv-ssot@${{ github.sha }}"
 
       - name: Sync CV Maestro to Notion (optional, when NOTION_TOKEN is configured)
-        if: env.HAS_NOTION_TOKEN == 'true'
+        if: github.event_name != 'pull_request' && env.HAS_NOTION_TOKEN == 'true'
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
@@ -104,6 +110,7 @@ jobs:
 
       - name: Stage release artifacts & check if CV outputs changed since latest release
         id: release_check
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_RELEASE: ${{ inputs.force_release }}
@@ -147,7 +154,7 @@ jobs:
           fi
 
       - name: Publish versioned GitHub Release with all CV & ATS artifacts
-        if: steps.release_check.outputs.should_release == 'true'
+        if: github.event_name != 'pull_request' && steps.release_check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -202,6 +209,7 @@ jobs:
             --latest
 
       - name: Open or update LinkedIn sync issue when changes exist
+        if: github.event_name != 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
@@ -261,6 +269,7 @@ jobs:
             }
 
       - name: Upload workflow artifacts (30-day backup)
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: profile-sync-bundle-${{ github.run_number }}

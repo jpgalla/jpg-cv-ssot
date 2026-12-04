@@ -125,18 +125,17 @@ Follow this exact checklist whenever publishing changes:
    git diff --stat
    ```
    Ensure no secrets, `.env` files, or generated `dist/` artifacts are staged.
-3. **Commit & Push to `main`:**
+3. **Create a Feature Branch & Open a Pull Request (NEVER push directly to `main`):**
    ```bash
+   git checkout -b <type>/<short-slug>
    git add <changed-files>
    git commit -m "<conventional-commit-message>"
-   git push origin main
+   git push -u origin <type>/<short-slug>
+   gh pr create --base main --title "<title>" --body "<summary>"
    ```
-4. **Verify GitHub Actions Deployment (if `gh` CLI is available):**
-   ```bash
-   gh run list --repo jpgalla/jpg-cv-ssot --limit 3
-   gh run watch <run-id> --repo jpgalla/jpg-cv-ssot --exit-status
-   ```
-   Verify `Sync Digital Profile` passes, deploys `dist/web/` + `/cv.pdf` to `jpgalla/jpgalla.github.io`, and opens/updates the `linkedin-sync` Issue if LinkedIn-relevant fields changed.
+4. **Verify PR Checks & Merge:**
+   - Every PR triggers `Sync Digital Profile` in **verification-only mode** (runs `validate`, Tectonic 2-page PDF build, ATS/AI build, dynamic OG render, Astro build, and `npm test` including `pdftotext` + privacy anti-leak checks — without deploying to production).
+   - Once the PR check is green and reviewed, merge the PR to `main` to trigger production deployment (`jpgalla.github.io`, versioned GitHub Release, and LinkedIn Issue).
 5. **Sync Notion (`CV Maestro`):**
    - **If Notion MCP is available in your agent harness:** read `dist/notion/cv_maestro.md` and call `API-update-page-markdown` on page ID `428e545e-1ddb-81e4-a230-ee3eaa522065` with `type: "replace_content"` and `replace_content: { new_str: <file contents> }`.
    - **If `NOTION_TOKEN` is configured in GitHub Secrets:** CI syncs Notion automatically via `npm run sync:notion`.
