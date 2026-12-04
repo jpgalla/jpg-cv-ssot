@@ -64,16 +64,21 @@ function findLatexCompiler() {
 function compileTex(compiler, texPath) {
   const cwd = path.dirname(texPath);
   const fileName = path.basename(texPath);
+  const runPass = (args) => {
+    try {
+      execFileSync(compiler, args, { cwd, stdio: 'pipe', encoding: 'utf8' });
+    } catch (err) {
+      if (err.stdout) console.error(err.stdout);
+      if (err.stderr) console.error(err.stderr);
+      throw err;
+    }
+  };
   if (compiler === 'tectonic') {
-    execFileSync('tectonic', ['--keep-logs', fileName], { cwd, stdio: 'pipe' });
+    runPass(['--keep-logs', fileName]);
   } else {
     // Run twice so \pageref{LastPage} resolves accurately
     for (let pass = 1; pass <= 2; pass++) {
-      execFileSync(
-        compiler,
-        ['-interaction=nonstopmode', '-halt-on-error', fileName],
-        { cwd, stdio: 'pipe' }
-      );
+      runPass(['-interaction=nonstopmode', '-halt-on-error', fileName]);
     }
   }
 }
