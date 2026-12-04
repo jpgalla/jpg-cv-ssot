@@ -21,6 +21,9 @@ permissions:
 jobs:
   build-and-sync:
     runs-on: ubuntu-latest
+    env:
+      HAS_PAGES_DEPLOY_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+      HAS_NOTION_TOKEN: ${{ secrets.NOTION_TOKEN != '' }}
     steps:
       - name: Checkout private SSOT repo
         uses: actions/checkout@v4
@@ -59,7 +62,7 @@ jobs:
         run: npm run build:web
 
       - name: Deploy static site to jpgalla/jpgalla.github.io
-        if: ${{ secrets.PAGES_DEPLOY_TOKEN != '' }}
+        if: env.HAS_PAGES_DEPLOY_TOKEN == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           personal_token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
@@ -71,7 +74,7 @@ jobs:
           commit_message: "chore: sync portfolio & cv.pdf from jpg-cv-ssot@${{ github.sha }}"
 
       - name: Sync CV Maestro to Notion (optional, when NOTION_TOKEN is configured)
-        if: ${{ secrets.NOTION_TOKEN != '' }}
+        if: env.HAS_NOTION_TOKEN == 'true'
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
