@@ -732,14 +732,31 @@ const pageDescription = `Interactive editorial portfolio of ${profile.identity.f
       const briefingList = Array.isArray(SSOT.briefings) ? SSOT.briefings : [];
       const briefingByKey = Object.fromEntries(briefingList.map((b) => [b.key, b]));
 
+      function escapeRegex(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
       function resolveQuery(raw) {
-        const q = raw.toLowerCase();
+        const q = String(raw || '').trim().toLowerCase();
+        if (!q) return SSOT.fallback;
+        let best = null;
+        let bestScore = 0;
         for (const b of briefingList) {
-          if (Array.isArray(b.keywords) && b.keywords.some((kw) => q.includes(kw.toLowerCase()))) {
-            return b;
+          let score = 0;
+          for (const kw of b.keywords || []) {
+            const norm = String(kw).trim().toLowerCase();
+            if (!norm) continue;
+            const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(norm)}(?:$|[^a-z0-9])`, 'i');
+            if (re.test(q)) {
+              score += 10 + norm.length;
+            }
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            best = b;
           }
         }
-        return SSOT.fallback;
+        return best || SSOT.fallback;
       }
 
       function showBriefing(data) {
@@ -801,9 +818,19 @@ const pageDescription = `Interactive editorial portfolio of ${profile.identity.f
       const dExtLink = document.getElementById('drawer-ext-link');
       const dStack = document.getElementById('drawer-stack');
 
+      let lastFocusedTrigger = null;
+
+      function getDrawerFocusable() {
+        if (!drawer) return [];
+        return Array.from(
+          drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.offsetParent !== null);
+      }
+
       function openDrawer(id) {
         const d = SSOT.dossiers && SSOT.dossiers[id];
         if (!d || !drawer) return;
+        lastFocusedTrigger = document.activeElement;
         dKicker.textContent = d.kicker;
         dTitle.textContent = d.drawer_title;
         dMeta.textContent = d.drawer_meta;
@@ -825,13 +852,18 @@ const pageDescription = `Interactive editorial portfolio of ${profile.identity.f
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        if (drawerClose) drawerClose.focus();
       }
 
       function closeDrawer() {
-        if (!drawer) return;
+        if (!drawer || !drawer.classList.contains('is-open')) return;
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
+        if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+          lastFocusedTrigger.focus();
+        }
+        lastFocusedTrigger = null;
       }
 
       document.querySelectorAll('.dossier-card').forEach((card) => {
@@ -845,7 +877,24 @@ const pageDescription = `Interactive editorial portfolio of ${profile.identity.f
         });
       }
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeDrawer();
+        if (!drawer || !drawer.classList.contains('is-open')) return;
+        if (e.key === 'Escape') {
+          closeDrawer();
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusable = getDrawerFocusable();
+          if (focusable.length === 0) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       });
 
       // 6. Career Ledger Accordions

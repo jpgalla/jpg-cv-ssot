@@ -116,8 +116,9 @@ Follow this exact checklist whenever publishing changes:
 1. **Local Verification:**
    ```bash
    npm run build:all
+   npm test
    ```
-   Confirm exit code 0 across `validate`, `build:latex`, `build:notion`, `build:linkedin`, and `build:web`.
+   Confirm exit code 0 across `validate`, `build:latex` (including 2-page PDF guard), `build:ats`, `build:notion`, `build:linkedin`, `build:web`, and all unit/ATS tests.
 2. **Inspect Git Diff:**
    ```bash
    git status

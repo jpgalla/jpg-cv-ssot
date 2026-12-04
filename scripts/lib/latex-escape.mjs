@@ -1,12 +1,20 @@
+const LATEX_CHAR_MAP = {
+  '\\': '\\textbackslash{}',
+  '&': '\\&',
+  '%': '\\%',
+  '$': '\\$',
+  '#': '\\#',
+  '_': '\\_',
+  '{': '\\{',
+  '}': '\\}',
+  '~': '\\textasciitilde{}',
+  '^': '\\textasciicircum{}',
+};
+
 export function latexEscape(input) {
   if (input === null || input === undefined) return '';
-  let str = String(input);
-  // Normalize typographic punctuation before escaping
-  str = str
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([&%$#_{}])/g, '\\$1')
-    .replace(/~/g, '\\textasciitilde{}')
-    .replace(/\^/g, '\\textasciicircum{}')
+  return String(input)
+    .replace(/[\\&%$#_{}~^]/g, (ch) => LATEX_CHAR_MAP[ch])
     .replace(/—/g, '---')
     .replace(/–/g, '--')
     .replace(/−/g, '--')
@@ -14,7 +22,6 @@ export function latexEscape(input) {
     .replace(/”/g, "''")
     .replace(/’/g, "'")
     .replace(/‘/g, '`');
-  return str;
 }
 
 export function stripHash(hex) {

@@ -11,6 +11,7 @@
 meta:
   schema_version: "1.0"
   version: "2.0"
+  max_cv_pages: 2
   career_start_year: 2003
   locale: "en"
   last_updated: "2026-12-04"
@@ -208,7 +209,7 @@ dossiers:
     stack: ["CUDA", "PyTorch", "CNNs", "HPC", "Kubernetes", "AI Agents", "Offensive Security"]
     external_link:
       label: "Read UOC B.S. Thesis (O2 Repository)"
-      url: "http://hdl.handle.net/10609/152174"
+      url: "https://hdl.handle.net/10609/152174"
 
 # Interactive Prompt Bar Briefings (strictly grounded in CV facts)
 briefings:
@@ -248,7 +249,7 @@ briefings:
     tags: ["UOC Computer Engineering", "Offensive Security", "AI Agents", "High Distinction (A+)"]
     link:
       label: "Open Thesis Record (hdl.handle.net/10609/152174)"
-      url: "http://hdl.handle.net/10609/152174"
+      url: "https://hdl.handle.net/10609/152174"
 
   - key: "netskope"
     pill_label: "Netskope NewEdge greenfield work"
@@ -295,22 +296,22 @@ briefings:
     tags: ["Lustre / GFS / ZFS", "NetApp SAN/NAS", "Kernel Tuning", "OpenLDAP / SAML"]
 
   - key: "contact"
-    keywords: ["contact", "email", "phone", "hire", "linkedin", "github", "reach"]
+    keywords: ["contact", "email", "phone", "hire", "linkedin", "github", "reach", "available", "availability"]
     title: "Direct Contact & Availability"
     body: >-
       Juan Pérez Gallardo is based in Spain and works remotely worldwide. Reach him
-      directly at jpgallardo@gmail.com, or explore his profiles on GitHub
-      (github.com/jpgalla) and LinkedIn (linkedin.com/in/juanperezgallardo).
-    tags: ["jpgallardo@gmail.com", "github.com/jpgalla", "Remote Worldwide"]
+      directly at {{email}}, or explore his profiles on GitHub
+      (github.com/{{github_handle}}) and LinkedIn (linkedin.com/in/{{linkedin_handle}}).
+    tags: ["{{email}}", "github.com/{{github_handle}}", "Remote Worldwide"]
 
 briefing_fallback:
-  title: "20+ Years of End-to-End Infrastructure Architecture"
+  title: "{{years_exp}} Years of End-to-End Infrastructure Architecture"
   body: >-
     Juan Pérez Gallardo is a Senior Staff SRE & Infrastructure Architect currently at
     Netskope. His career bridges bare-metal Linux/networking internals, distributed
     storage, multi-cloud IaC (AWS/GCP/Azure), Kubernetes/GitOps, and GPU-accelerated
-    AI clusters—backed by 13 certifications and a B.S. in Computer Engineering.
-  tags: ["Senior Staff SRE", "20+ Years Experience", "Bare Metal to Global Edge"]
+    AI clusters—backed by {{cert_count}} certifications and a B.S. in Computer Engineering.
+  tags: ["Senior Staff SRE", "{{years_exp}} Years Experience", "Bare Metal to Global Edge"]
 
 # Career History (Source of Truth for Web Ledger, LaTeX CV, Notion & LinkedIn)
 experience:
@@ -476,47 +477,64 @@ experience:
           transmission, ensuring compliance and data integrity in a distributed
           environment.
 
-# Skills Taxonomy (powers LaTeX 3-col layout, Web filterable matrix, Notion & LinkedIn)
+# Unified Skills Taxonomy (Single Source of Truth -> auto-derived for Web, LaTeX 3-col, ATS, Notion & LinkedIn)
 skills:
   web_groups:
     - id: "core"
       filter_label: "Core & Linux"
       heading: "Core Systems & Linux"
-      items: ["Bare Metal Ops", "Linux Internals", "Kernel Tuning", "TCP/IP & Sockets", "DNS / HTTP(S)", "High Availability"]
     - id: "cloud"
       filter_label: "Cloud & GitOps"
       heading: "Cloud Native, GitOps & Observability"
-      items: ["Kubernetes (K8s)", "Helm / Docker", "FluxCD / ArgoCD", "Terraform / Ansible", "Prometheus / Grafana", "Loki / Tracing", "CI/CD Pipelines"]
     - id: "ai"
       filter_label: "AI & Code"
       heading: "AI / HPC & Programming"
-      items: ["CUDA", "PyTorch", "ML Pipelines / CNNs", "HPC Workloads", "Python", "Go", "C / Bash / Java"]
     - id: "sec"
       filter_label: "Security & Storage"
       heading: "Security, Storage & Virtualization"
-      items: ["Wireshark / Nmap / SQLmap", "PKI / IAM / DevSecOps", "Lustre / GFS / ZFS", "NetApp SAN/NAS", "VMware / KVM / Proxmox"]
 
-  cv_columns:
-    - - category: "Core Systems"
-        items: "Bare Metal Ops, Linux Internals, TCP/IP, Sockets, DNS, HTTP/S, Kernel Tuning."
-      - category: "Security & Pentesting"
-        items: "Wireshark, Nmap, SQLmap, PKI, Firewall Hardening, IAM, DevSecOps."
-      - category: "Storage & Virt"
-        items: "High-Throughput / Distributed Storage (Lustre, GFS, ZFS, NetApp, SAN/NAS), VMware, KVM, Proxmox."
-    - - category: "Cloud Native"
-        items: "Kubernetes (K8s), Helm, Docker, GitOps (FluxCD/ArgoCD), Terraform, Ansible."
-      - category: "CI/CD Pipelines"
-        items: "Jenkins, GitLab CI, GitHub Actions, Bitbucket Pipelines."
-      - category: "Observability"
-        items: "Prometheus, Grafana, Loki, Distributed Tracing, Alerting Strategies."
-    - - category: "AI & Compute"
-        items: "CUDA, PyTorch, Machine Learning Pipelines, CNNs, HPC Workloads."
-      - category: "Programming"
-        items: "Python, Go, Bash, C, Java."
-      - category: "Architecture"
-        items: "Distributed Systems, High Availability (HA), Disaster Recovery, Microservices."
-      - category: "Strategic Value"
-        items: "Lateral thinking, problem solving, analytical creativity, architectural foresight."
+  categories:
+    - category: "Core Systems"
+      cv_column: 1
+      web_group: "core"
+      items: ["Bare Metal Ops", "Linux Internals", "TCP/IP", "Sockets", "DNS", "HTTP/S", "Kernel Tuning"]
+    - category: "Security & Pentesting"
+      cv_column: 1
+      web_group: "sec"
+      items: ["Wireshark", "Nmap", "SQLmap", "PKI", "Firewall Hardening", "IAM", "DevSecOps"]
+    - category: "Storage & Virt"
+      cv_column: 1
+      web_group: "sec"
+      items: ["Lustre / GFS / ZFS", "NetApp SAN/NAS", "VMware", "KVM", "Proxmox"]
+      cv_items: "High-Throughput / Distributed Storage (Lustre, GFS, ZFS, NetApp, SAN/NAS), VMware, KVM, Proxmox."
+    - category: "Cloud Native"
+      cv_column: 2
+      web_group: "cloud"
+      items: ["Kubernetes (K8s)", "Helm", "Docker", "GitOps (FluxCD/ArgoCD)", "Terraform", "Ansible"]
+    - category: "CI/CD Pipelines"
+      cv_column: 2
+      web_group: "cloud"
+      items: ["Jenkins", "GitLab CI", "GitHub Actions", "Bitbucket Pipelines"]
+    - category: "Observability"
+      cv_column: 2
+      web_group: "cloud"
+      items: ["Prometheus", "Grafana", "Loki", "Distributed Tracing", "Alerting Strategies"]
+    - category: "AI & Compute"
+      cv_column: 3
+      web_group: "ai"
+      items: ["CUDA", "PyTorch", "Machine Learning Pipelines", "CNNs", "HPC Workloads"]
+    - category: "Programming"
+      cv_column: 3
+      web_group: "ai"
+      items: ["Python", "Go", "Bash", "C", "Java"]
+    - category: "Architecture"
+      cv_column: 3
+      web_group: "core"
+      items: ["Distributed Systems", "High Availability (HA)", "Disaster Recovery", "Microservices"]
+    - category: "Strategic Value"
+      cv_column: 3
+      web_group: null
+      items: ["Lateral thinking", "problem solving", "analytical creativity", "architectural foresight"]
 
 education:
   - institution: "Universitat Oberta de Catalunya (UOC)"
@@ -531,7 +549,7 @@ education:
         text: "Achieved High Distinction (A+) in Graph Theory, Complexity Analysis, and Computer Fundamentals. Strong focus on algorithmic efficiency."
     thesis:
       title: "AI Agents in Offensive Security"
-      url: "http://hdl.handle.net/10609/152174"
+      url: "https://hdl.handle.net/10609/152174"
       description: "Research on leveraging Artificial Intelligence for automated ethical hacking and vulnerability detection."
 
   - institution: "Tiempos Modernos"

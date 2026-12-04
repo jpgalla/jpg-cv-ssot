@@ -18,7 +18,14 @@
   \renewcommand{\familydefault}{\sfdefault}
 \else
   \usepackage{fontspec}
-  \setmainfont{Noto Sans}
+  \setmainfont{texgyreheros}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic,
+    Scale = 0.90
+  ]
 \fi
 
 \usepackage{enumitem}

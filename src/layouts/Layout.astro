@@ -65,9 +65,14 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={profile.identity.links.website} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={`${profile.identity.links.website}/og-card.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${profile.identity.full_name} — ${profile.identity.short_title}`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${profile.identity.links.website}/og-card.png`} />
 
     <!-- Google Fonts: Instrument Serif, Plus Jakarta Sans, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

@@ -1,4 +1,4 @@
-name: Sync Digital Profile (SSOT → Web, PDF, ATS, Releases, Notion, LinkedIn)
+name: Sync Digital Profile (SSOT → Web, PDF, ATS, Releases, LinkedIn)
 
 on:
   push:
@@ -9,10 +9,17 @@ on:
       - 'src/**'
       - 'public/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'package.json'
       - 'astro.config.mjs'
       - '.github/workflows/sync-profile.yml'
   workflow_dispatch:
+    inputs:
+      force_release:
+        description: 'Force creating a new GitHub Release even if CV artifacts did not change'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -40,30 +47,39 @@ jobs:
       - name: Validate profile.yaml & LinkedIn character limits
         run: npm run validate
 
-      - name: Install LaTeX (pdflatex + packages for Editorial & ATS CVs)
+      - name: Install Tectonic & poppler-utils (pdftotext for ATS verification)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            lmodern \
-            texlive-plain-generic \
-            texlive-latex-base \
-            texlive-latex-recommended \
-            texlive-latex-extra \
-            texlive-fonts-recommended \
-            texlive-fonts-extra
+          sudo apt-get install -y --no-install-recommends poppler-utils
 
-      - name: Generate LaTeX CVs & compile private, public, and ATS PDFs
+      - name: Setup Tectonic LaTeX engine
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tectonic
+
+      - name: Cache Tectonic TeX Live bundle
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-bundle-v1-${{ hashFiles('templates/*.njk') }}
+          restore-keys: |
+            tectonic-bundle-v1-
+
+      - name: Generate LaTeX CVs & compile private, public, and ATS PDFs (2-page guard)
         run: npm run build:latex
 
       - name: Generate ATS & AI recruitment agent formats (DOCX, TXT, LLM MD, JSON Resume)
         run: npm run build:ats
+
+      - name: Run automated test suite (escaping, Prompt Bar, JSON Resume, PDF pages, ATS pdftotext)
+        run: npm test
 
       - name: Generate Notion Markdown & LinkedIn Sync Pack
         run: |
           npm run build:notion
           npm run build:linkedin
 
-      - name: Build Astro static portfolio (with /cv.pdf)
+      - name: Build Astro static portfolio (with /cv.pdf and /og-card.png)
         run: npm run build:web
 
       - name: Deploy static site to jpgalla/jpgalla.github.io
@@ -85,21 +101,12 @@ jobs:
           NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
         run: npm run sync:notion
 
-      - name: Publish versioned GitHub Release with all CV & ATS artifacts
+      - name: Stage release artifacts & check if CV outputs changed since latest release
+        id: release_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
         run: |
-          VERSION=$(node -e "import('./scripts/lib/load-profile.mjs').then(m => console.log(m.loadProfile().meta.version))")
-          DATE_DOT=$(date -u +%Y.%m.%d)
-          DATE_ISO=$(date -u +%Y-%m-%d)
-          BASE_TAG="v${VERSION}-${DATE_DOT}"
-          TAG="${BASE_TAG}"
-          REV=2
-          while gh release view "${TAG}" >/dev/null 2>&1; do
-            TAG="${BASE_TAG}.${REV}"
-            REV=$((REV + 1))
-          done
-
           mkdir -p dist/release
           cp \
             dist/cv/juan_perez_cv_private.pdf \
@@ -115,12 +122,52 @@ jobs:
 
           (cd dist/release && sha256sum * > SHA256SUMS.txt)
 
+          # Compare deterministic text/source hashes against latest GitHub Release to avoid duplicate releases on CSS-only pushes
+          grep -E '\.(tex|txt|md|json)$' dist/release/SHA256SUMS.txt | sort > dist/release/CURRENT_FINGERPRINT.txt
+
+          if [ "${FORCE_RELEASE}" = "true" ]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "Forced release requested."
+            exit 0
+          fi
+
+          if gh release download --pattern 'SHA256SUMS.txt' --dir dist/prev-release >/dev/null 2>&1; then
+            grep -E '\.(tex|txt|md|json)$' dist/prev-release/SHA256SUMS.txt | sort > dist/prev-release/PREV_FINGERPRINT.txt
+            if diff -q dist/release/CURRENT_FINGERPRINT.txt dist/prev-release/PREV_FINGERPRINT.txt >/dev/null 2>&1; then
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              echo "CV/ATS artifacts are identical to latest release; skipping duplicate GitHub Release."
+            else
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+              echo "Detected CV/ATS artifact changes; will publish a new GitHub Release."
+            fi
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "No prior release with SHA256SUMS.txt found; will publish initial GitHub Release."
+          fi
+
+      - name: Publish versioned GitHub Release with all CV & ATS artifacts
+        if: steps.release_check.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -e "import('./scripts/lib/load-profile.mjs').then(m => console.log(m.loadProfile().meta.version))")
+          DATE_DOT=$(date -u +%Y.%m.%d)
+          DATE_ISO=$(date -u +%Y-%m-%d)
+          BASE_TAG="v${VERSION}-${DATE_DOT}"
+          TAG="${BASE_TAG}"
+          REV=2
+          while gh release view "${TAG}" >/dev/null 2>&1; do
+            TAG="${BASE_TAG}.${REV}"
+            REV=$((REV + 1))
+          done
+
           cat <<EOF > dist/release/RELEASE_NOTES.md
           # Digital Profile & CV Release \`${TAG}\`
 
           - **Version:** \`v${VERSION}\`
           - **Build Date (UTC):** \`${DATE_ISO}\`
           - **Source Commit:** \`${GITHUB_SHA}\`
+          - **LaTeX Engine:** Tectonic (reproducible \`SOURCE_DATE_EPOCH\`)
           - **Live Portfolio:** https://jpgalla.github.io/
           - **Public CV PDF:** https://jpgalla.github.io/cv.pdf
 

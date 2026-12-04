@@ -60,7 +60,8 @@ npm install
 | Command | Description |
 |---|---|
 | `npm run validate` | Validates `data/profile.yaml` against the Zod schema and enforces LinkedIn character limits. |
-| `npm run build:latex` | Renders private, public, and ATS `.tex` files, compiles all 3 PDFs, and copies the public PDF to `public/cv.pdf`. |
+| `npm test` | Runs automated test suite (`latexEscape`, unified skills, Prompt Bar matching, JSON Resume v1.0, 2-page PDF guard, `pdftotext` ATS check). |
+| `npm run build:latex` | Renders private, public, and ATS `.tex` files, compiles all 3 PDFs (enforcing `meta.max_cv_pages`), and copies the public PDF to `public/cv.pdf`. |
 | `npm run build:latex:tex-only` | Renders `.tex` files without invoking a LaTeX compiler. |
 | `npm run build:ats` | Generates ATS & AI agent formats: `juan_perez_cv_ats.docx`, `.txt`, `_llm.md`, and `.json` (JSON Resume v1.0). |
 | `npm run build:notion` | Generates `dist/notion/cv_maestro.md`. |
@@ -184,7 +185,6 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 
 ## Planned Improvements / Backlog
 
-- [ ] **Fast CI LaTeX builds (~8m 30s → ~45s):** Replace `apt-get install texlive-fonts-extra` in `sync-profile.yml` with either **Tectonic + GitHub Actions cache** (with `fonts-noto`) or a lightweight **prebuilt TeX Live Docker container** (`texlive/texlive:latest` / custom minimal image).
 - [ ] **Blog & Technical Architecture Notes (`/writing`):** Enable `@astrojs/mdx` + Astro Content Collections for publishing long-form SRE/AI infrastructure articles and diagrams directly from this repo.
 - [ ] **Upgrade GitHub Actions to Node 24 native action versions:** Bump `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `actions/github-script` once Node 24 native majors are finalized to eliminate deprecation annotations.
 - [ ] **Role-Tailored CV Variants:** Support optional tag-based filters in `build-latex.mjs` and `build-ats.mjs` (e.g., `sre`, `ai-infra`, `architect`) to generate targeted 2-page PDFs/DOCX from the same `data/profile.yaml`.

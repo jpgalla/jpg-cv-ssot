@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import nunjucks from 'nunjucks';
 import { loadProfile, ROOT_DIR } from './lib/load-profile.mjs';
 import { latexEscape, stripHash } from './lib/latex-escape.mjs';
+import { countPdfPages } from './lib/pdf-utils.mjs';
 
 const args = new Set(process.argv.slice(2));
 const noCompile = args.has('--no-compile');
@@ -54,6 +55,8 @@ function buildCertRows(certs) {
 }
 
 function findLatexCompiler() {
+  const forced = process.env.LATEX_COMPILER;
+  if (forced) return forced;
   for (const bin of ['tectonic', 'pdflatex', 'xelatex']) {
     const check = spawnSync(bin, ['--version'], { stdio: 'ignore', shell: false });
     if (check.status === 0) return bin;
@@ -61,19 +64,28 @@ function findLatexCompiler() {
   return null;
 }
 
-function compileTex(compiler, texPath) {
+function compileTex(compiler, texPath, sourceDateEpoch) {
   const cwd = path.dirname(texPath);
   const fileName = path.basename(texPath);
-  const runPass = (args) => {
+  const childEnv = {
+    ...process.env,
+    SOURCE_DATE_EPOCH: String(sourceDateEpoch),
+  };
+  const runPass = (cmdArgs) => {
     try {
-      execFileSync(compiler, args, { cwd, stdio: 'pipe', encoding: 'utf8' });
+      execFileSync(compiler, cmdArgs, {
+        cwd,
+        env: childEnv,
+        stdio: 'pipe',
+        encoding: 'utf8',
+      });
     } catch (err) {
       if (err.stdout) console.error(err.stdout);
       if (err.stderr) console.error(err.stderr);
       throw err;
     }
   };
-  if (compiler === 'tectonic') {
+  if (path.basename(compiler).toLowerCase().startsWith('tectonic')) {
     runPass(['--keep-logs', fileName]);
   } else {
     // Run twice so \pageref{LastPage} resolves accurately
@@ -84,7 +96,9 @@ function compileTex(compiler, texPath) {
 }
 
 const certRows = buildCertRows(profile.certifications);
-const generatedDate = new Date().toISOString().slice(0, 10);
+const generatedDate = profile.meta.last_updated;
+const sourceDateEpoch = Math.floor(Date.parse(`${profile.meta.last_updated}T12:00:00Z`) / 1000);
+const maxPages = profile.meta.max_cv_pages;
 
 const variants = [
   {
@@ -131,12 +145,21 @@ if (!compiler) {
   process.exit(0);
 }
 
-console.log(`ℹ Compiling PDFs with ${compiler}...`);
+console.log(`ℹ Compiling PDFs with ${compiler} (SOURCE_DATE_EPOCH=${sourceDateEpoch})...`);
 for (const v of variants) {
   const texPath = path.join(outDir, v.filename);
-  compileTex(compiler, texPath);
+  compileTex(compiler, texPath, sourceDateEpoch);
   const pdfPath = texPath.replace(/\.tex$/, '.pdf');
-  console.log(`✔ Compiled ${path.relative(ROOT_DIR, pdfPath)}`);
+  const pageCount = countPdfPages(pdfPath);
+  if (pageCount === 0) {
+    throw new Error(`Could not determine page count for ${pdfPath}`);
+  }
+  if (pageCount > maxPages) {
+    throw new Error(
+      `PDF page limit exceeded for ${path.basename(pdfPath)}: got ${pageCount} pages, max allowed is ${maxPages} (meta.max_cv_pages).`
+    );
+  }
+  console.log(`✔ Compiled ${path.relative(ROOT_DIR, pdfPath)} (${pageCount}/${maxPages} pages)`);
   if (v.name === 'public') {
     const webPdfPath = path.join(publicDir, 'cv.pdf');
     fs.copyFileSync(pdfPath, webPdfPath);

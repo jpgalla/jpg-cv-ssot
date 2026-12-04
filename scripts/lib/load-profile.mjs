@@ -30,6 +30,7 @@ export const ProfileSchema = z.object({
   meta: z.object({
     schema_version: z.string().min(1),
     version: z.string().regex(/^\d+\.\d+(\.\d+)?$/, 'Expected semantic version like 2.0 or 2.0.1'),
+    max_cv_pages: z.number().int().min(1).max(6).default(2),
     career_start_year: z.number().int().min(1980).max(2030),
     locale: z.string().min(2),
     last_updated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD'),
@@ -168,17 +169,17 @@ export const ProfileSchema = z.object({
         id: z.string().min(1),
         filter_label: z.string().min(1),
         heading: z.string().min(1),
-        items: z.array(z.string().min(1)).min(1),
       })
     ).min(1),
-    cv_columns: z.array(
-      z.array(
-        z.object({
-          category: z.string().min(1),
-          items: z.string().min(1),
-        })
-      ).min(1)
-    ).length(3),
+    categories: z.array(
+      z.object({
+        category: z.string().min(1),
+        cv_column: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+        web_group: z.string().min(1).nullable(),
+        items: z.array(z.string().min(1)).min(1),
+        cv_items: z.string().min(1).optional(),
+      })
+    ).min(1),
   }),
   education: z.array(
     z.object({
@@ -209,6 +210,59 @@ export const ProfileSchema = z.object({
   ).min(1),
 });
 
+function interpolateTemplate(str, vars) {
+  if (typeof str !== 'string') return str;
+  return str.replace(/\{\{(\w+)\}\}/g, (match, key) => (key in vars ? String(vars[key]) : match));
+}
+
+function enrichProfile(data) {
+  const currentYear = new Date().getFullYear();
+  const yearsBucket = Math.floor((currentYear - data.meta.career_start_year) / 5) * 5;
+  const vars = {
+    cert_count: data.certifications.length,
+    years_exp: `${yearsBucket}+`,
+    email: data.identity.email,
+    website_display: data.identity.links.website_display,
+    github_handle: data.identity.links.github_handle,
+    linkedin_handle: data.identity.links.linkedin_handle,
+  };
+
+  // Derive 3-column LaTeX CV layout and web capability groups from unified skills.categories
+  const cvColumns = [[], [], []];
+  for (const cat of data.skills.categories) {
+    const formatted = cat.cv_items || `${cat.items.join(', ')}.`;
+    cvColumns[cat.cv_column - 1].push({
+      category: cat.category,
+      items: formatted,
+    });
+  }
+
+  const webGroups = data.skills.web_groups.map((group) => ({
+    ...group,
+    items: data.skills.categories
+      .filter((c) => c.web_group === group.id)
+      .flatMap((c) => c.items),
+  }));
+
+  const interpolateBriefing = (b) => ({
+    ...b,
+    title: interpolateTemplate(b.title, vars),
+    body: interpolateTemplate(b.body, vars),
+    tags: b.tags.map((t) => interpolateTemplate(t, vars)),
+  });
+
+  return {
+    ...data,
+    skills: {
+      ...data.skills,
+      web_groups: webGroups,
+      cv_columns: cvColumns,
+    },
+    briefings: data.briefings.map(interpolateBriefing),
+    briefing_fallback: interpolateBriefing(data.briefing_fallback),
+  };
+}
+
 export function loadProfile(profilePath = PROFILE_PATH) {
   const raw = fs.readFileSync(profilePath, 'utf8');
   const parsed = yaml.load(raw);
@@ -221,7 +275,7 @@ export function loadProfile(profilePath = PROFILE_PATH) {
     throw new Error(`Invalid profile.yaml:\n${details}`);
   }
 
-  return result.data;
+  return enrichProfile(result.data);
 }
 
 export function checkLinkedInLimits(profile) {

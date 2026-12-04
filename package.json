@@ -6,6 +6,7 @@
   "description": "Single Source of Truth for Juan Perez Gallardo's digital profile (Astro web, LaTeX CV, Notion, LinkedIn)",
   "scripts": {
     "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs",
     "build:latex": "node scripts/build-latex.mjs",
     "build:latex:tex-only": "node scripts/build-latex.mjs --no-compile",
     "build:ats": "node scripts/build-ats.mjs",

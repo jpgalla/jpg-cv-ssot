@@ -15,11 +15,21 @@
   \newcommand{\titlefont}{\rmfamily}
 \else
   \usepackage{fontspec}
-  \usepackage[english, bidi=basic, provide=*]{babel}
-  \babelprovide[import, onchar=ids fonts]{english}
-  \babelfont{rm}{Noto Sans}
-  \babelfont{sf}{Noto Serif}
-  \newcommand{\titlefont}{\sffamily}
+  \setmainfont{texgyreheros}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic,
+    Scale = 0.92
+  ]
+  \newfontfamily\titlefont{lmroman10}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic
+  ]
 \fi
 
 \usepackage{xcolor}
