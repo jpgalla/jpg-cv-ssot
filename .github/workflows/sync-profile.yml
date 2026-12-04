@@ -1,4 +1,4 @@
-name: Sync Digital Profile (SSOT → Web, PDF, Notion, LinkedIn)
+name: Sync Digital Profile (SSOT → Web, PDF, ATS, Releases, Notion, LinkedIn)
 
 on:
   push:
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
       - name: Validate profile.yaml & LinkedIn character limits
         run: npm run validate
 
-      - name: Install LaTeX (pdflatex + packages for Awesome-CV Terracotta)
+      - name: Install LaTeX (pdflatex + packages for Editorial & ATS CVs)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -52,8 +52,11 @@ jobs:
             texlive-fonts-recommended \
             texlive-fonts-extra
 
-      - name: Generate LaTeX CVs & compile public/private PDFs
+      - name: Generate LaTeX CVs & compile private, public, and ATS PDFs
         run: npm run build:latex
+
+      - name: Generate ATS & AI recruitment agent formats (DOCX, TXT, LLM MD, JSON Resume)
+        run: npm run build:ats
 
       - name: Generate Notion Markdown & LinkedIn Sync Pack
         run: |
@@ -82,6 +85,74 @@ jobs:
           NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
         run: npm run sync:notion
 
+      - name: Publish versioned GitHub Release with all CV & ATS artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -e "import('./scripts/lib/load-profile.mjs').then(m => console.log(m.loadProfile().meta.version))")
+          DATE_DOT=$(date -u +%Y.%m.%d)
+          DATE_ISO=$(date -u +%Y-%m-%d)
+          BASE_TAG="v${VERSION}-${DATE_DOT}"
+          TAG="${BASE_TAG}"
+          REV=2
+          while gh release view "${TAG}" >/dev/null 2>&1; do
+            TAG="${BASE_TAG}.${REV}"
+            REV=$((REV + 1))
+          done
+
+          mkdir -p dist/release
+          cp \
+            dist/cv/juan_perez_cv_private.pdf \
+            dist/cv/juan_perez_cv_public.pdf \
+            dist/cv/juan_perez_cv_ats.pdf \
+            dist/cv/juan_perez_cv_private.tex \
+            dist/cv/juan_perez_cv_ats.tex \
+            dist/ats/juan_perez_cv_ats.docx \
+            dist/ats/juan_perez_cv_ats.txt \
+            dist/ats/juan_perez_cv_llm.md \
+            dist/ats/juan_perez_cv.json \
+            dist/release/
+
+          (cd dist/release && sha256sum * > SHA256SUMS.txt)
+
+          cat <<EOF > dist/release/RELEASE_NOTES.md
+          # Digital Profile & CV Release \`${TAG}\`
+
+          - **Version:** \`v${VERSION}\`
+          - **Build Date (UTC):** \`${DATE_ISO}\`
+          - **Source Commit:** \`${GITHUB_SHA}\`
+          - **Live Portfolio:** https://jpgalla.github.io/
+          - **Public CV PDF:** https://jpgalla.github.io/cv.pdf
+
+          ## Which File Should I Use?
+
+          | File | Best For | Phone Included? |
+          |---|---|---|
+          | \`juan_perez_cv_private.pdf\` | Direct applications, hiring managers, email intros, interviews (2-page Editorial Terracotta) | Yes |
+          | \`juan_perez_cv_public.pdf\` | Public links, LinkedIn Featured, GitHub profile | No |
+          | \`juan_perez_cv_ats.pdf\` | Strict ATS portals (Workday, Greenhouse, Lever, Taleo, iCIMS) — 1 column, zero icon fonts | Yes |
+          | \`juan_perez_cv_ats.docx\` | Recruiting agencies & legacy ATS systems requesting Word format | Yes |
+          | \`juan_perez_cv_ats.txt\` | Plain-text application boxes, CLI tools, quick copy-paste | Yes |
+          | \`juan_perez_cv_llm.md\` | AI recruitment agents, LLM screening prompts, semantic evaluation | Yes |
+          | \`juan_perez_cv.json\` | JSON Resume v1.0 standard for developer hiring APIs & AI agents | Yes |
+          | \`juan_perez_cv_private.tex\` / \`_ats.tex\` | Reproducible LaTeX sources for archival/manual builds | Yes |
+          EOF
+
+          gh release create "${TAG}" \
+            dist/release/juan_perez_cv_private.pdf \
+            dist/release/juan_perez_cv_public.pdf \
+            dist/release/juan_perez_cv_ats.pdf \
+            dist/release/juan_perez_cv_ats.docx \
+            dist/release/juan_perez_cv_ats.txt \
+            dist/release/juan_perez_cv_llm.md \
+            dist/release/juan_perez_cv.json \
+            dist/release/juan_perez_cv_private.tex \
+            dist/release/juan_perez_cv_ats.tex \
+            dist/release/SHA256SUMS.txt \
+            --title "CV & Digital Profile v${VERSION} (${DATE_ISO})" \
+            --notes-file dist/release/RELEASE_NOTES.md \
+            --latest
+
       - name: Open or update LinkedIn sync issue when changes exist
         uses: actions/github-script@v7
         with:
@@ -91,7 +162,6 @@ jobs:
             const body = fs.readFileSync('dist/linkedin/linkedin_sync.md', 'utf8');
             const label = 'linkedin-sync';
 
-            // Ensure label exists
             try {
               await github.rest.issues.getLabel({
                 owner: context.repo.owner,
@@ -142,14 +212,12 @@ jobs:
               core.info(`Created LinkedIn sync issue #${created.number}`);
             }
 
-      - name: Upload private CV PDF, Notion Markdown & LinkedIn Sync Pack artifacts
+      - name: Upload workflow artifacts (30-day backup)
         uses: actions/upload-artifact@v4
         with:
           name: profile-sync-bundle-${{ github.run_number }}
           retention-days: 30
           path: |
-            dist/cv/juan_perez_cv_private.pdf
-            dist/cv/juan_perez_cv_public.pdf
-            dist/cv/juan_perez_cv_private.tex
+            dist/release/*
             dist/notion/cv_maestro.md
             dist/linkedin/linkedin_sync.md

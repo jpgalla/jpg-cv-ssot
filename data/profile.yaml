@@ -10,6 +10,7 @@
 
 meta:
   schema_version: "1.0"
+  version: "2.0"
   career_start_year: 2003
   locale: "en"
   last_updated: "2026-12-04"

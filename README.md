@@ -20,6 +20,7 @@ Private GitOps repository acting as the **Single Source of Truth (SSOT)** for Ju
                                └─────────────────────────┘      └────────────────────────┘
 ```
 
+- **Output formats & ATS / AI recruitment guide:** [`docs/FORMATS.md`](docs/FORMATS.md)
 - **Low-level system design & diagrams:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **AI Agent Harness Instructions & Skill:** [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and [`.agents/skills/cv-ssot-admin/SKILL.md`](.agents/skills/cv-ssot-admin/SKILL.md) (compatible with **Antigravity (`agy`)**, **OpenCode**, and **Claude Code**)
 
@@ -30,10 +31,12 @@ Private GitOps repository acting as the **Single Source of Truth (SSOT)** for Ju
 | Channel | Source / Generator | Where Outputs Are Stored |
 |---|---|---|
 | **Private SSOT (`jpg-cv-ssot`)** | `data/profile.yaml`, `templates/`, `src/`, `scripts/` | Versioned in Git (`main`). Generated `dist/` and `public/cv.pdf` are **gitignored** to avoid binary PDF bloat. |
+| **Versioned GitHub Releases** | `sync-profile.yml` (`v<version>-<YYYY.MM.DD>`) | **Permanently archived** in private `jpg-cv-ssot` Releases: Editorial PDFs (private & public), ATS PDF, ATS `.docx`, ATS `.txt`, LLM Markdown (`_llm.md`), JSON Resume v1.0 (`.json`), `.tex` sources, and `SHA256SUMS.txt`. |
 | **Public Web (`jpgalla.github.io`)** | Astro 5 + Tailwind v4 (`dist/web/`) | Deployed automatically to `jpgalla/jpgalla.github.io` (`main`) — full Git commit history of every published `index.html`, CSS/JS bundle, and public `/cv.pdf`. |
-| **LaTeX `.tex` & Private PDF** | `templates/cv.tex.njk` + `scripts/build-latex.mjs` | Built locally into `dist/cv/` and uploaded on every CI run as a GitHub Actions artifact (`profile-sync-bundle-<run>`, 30-day retention). |
 | **Notion (`CV Maestro`)** | `scripts/build-notion.mjs` → `dist/notion/cv_maestro.md` | Pushed live to Notion page `428e545e-1ddb-81e4-a230-ee3eaa522065` via Antigravity Notion MCP or optional CI `NOTION_TOKEN`. |
 | **LinkedIn** | `scripts/build-linkedin.mjs` → `dist/linkedin/linkedin_sync.md` | Published automatically into a `linkedin-sync` GitHub Issue; synced baseline stored in `state/linkedin_synced.json`. |
+
+See [`docs/FORMATS.md`](docs/FORMATS.md) for the complete decision guide on **when to use each CV format** (Human Editorial PDF vs. ATS PDF vs. Word `.docx` vs. `.txt` vs. LLM Markdown vs. JSON Resume).
 
 ---
 
@@ -57,15 +60,16 @@ npm install
 | Command | Description |
 |---|---|
 | `npm run validate` | Validates `data/profile.yaml` against the Zod schema and enforces LinkedIn character limits. |
-| `npm run build:latex` | Renders private & public `.tex` files, compiles both PDFs, and copies the public PDF to `public/cv.pdf`. |
+| `npm run build:latex` | Renders private, public, and ATS `.tex` files, compiles all 3 PDFs, and copies the public PDF to `public/cv.pdf`. |
 | `npm run build:latex:tex-only` | Renders `.tex` files without invoking a LaTeX compiler. |
+| `npm run build:ats` | Generates ATS & AI agent formats: `juan_perez_cv_ats.docx`, `.txt`, `_llm.md`, and `.json` (JSON Resume v1.0). |
 | `npm run build:notion` | Generates `dist/notion/cv_maestro.md`. |
 | `npm run sync:notion` | Pushes `dist/notion/cv_maestro.md` to Notion via API (requires `NOTION_TOKEN` env var). |
 | `npm run build:linkedin` | Generates `dist/linkedin/linkedin_sync.md`, `linkedin_projection.json`, and `linkedin_status.json`. |
 | `npm run linkedin:mark-synced` | Saves the current LinkedIn projection to `state/linkedin_synced.json` as the new synced baseline. |
 | `npm run dev` | Starts local Astro dev server (`http://localhost:4321`) for live preview. |
 | `npm run build:web` | Builds static portfolio into `dist/web/`. |
-| `npm run build:all` | Runs the complete pipeline: `validate` → `build:latex` → `build:notion` → `build:linkedin` → `build:web`. |
+| `npm run build:all` | Runs the complete pipeline: `validate` → `build:latex` → `build:ats` → `build:notion` → `build:linkedin` → `build:web`. |
 
 ---
 
@@ -181,10 +185,9 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 ## Planned Improvements / Backlog
 
 - [ ] **Fast CI LaTeX builds (~8m 30s → ~45s):** Replace `apt-get install texlive-fonts-extra` in `sync-profile.yml` with either **Tectonic + GitHub Actions cache** (with `fonts-noto`) or a lightweight **prebuilt TeX Live Docker container** (`texlive/texlive:latest` / custom minimal image).
-- [ ] **Permanent Versioned `.tex` & Private PDF Releases:** Optionally attach `juan_perez_cv_private.pdf`, `juan_perez_cv_public.pdf`, and `.tex` sources to GitHub Releases on version tags (`vYYYY.MM.DD`) so historical snapshots are retained beyond the 30-day Actions artifact window without bloating Git history.
 - [ ] **Blog & Technical Architecture Notes (`/writing`):** Enable `@astrojs/mdx` + Astro Content Collections for publishing long-form SRE/AI infrastructure articles and diagrams directly from this repo.
 - [ ] **Upgrade GitHub Actions to Node 24 native action versions:** Bump `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `actions/github-script` once Node 24 native majors are finalized to eliminate deprecation annotations.
-- [ ] **Role-Tailored CV Variants:** Support optional tag-based filters in `build-latex.mjs` (e.g., `sre`, `ai-infra`, `architect`) to generate targeted 2-page PDFs from the same `data/profile.yaml`.
+- [ ] **Role-Tailored CV Variants:** Support optional tag-based filters in `build-latex.mjs` and `build-ats.mjs` (e.g., `sre`, `ai-infra`, `architect`) to generate targeted 2-page PDFs/DOCX from the same `data/profile.yaml`.
 
 ---
 
@@ -201,7 +204,8 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 ├── data/
 │   └── profile.yaml              # ⭐ Single Source of Truth (edit only this file)
 ├── docs/
-│   └── ARCHITECTURE.md           # Low-level architecture, component specs & sequence flows
+│   ├── ARCHITECTURE.md           # Low-level architecture, component specs & sequence flows
+│   └── FORMATS.md                # ATS, AI recruitment agent & human CV format decision guide
 ├── public/
 │   ├── .nojekyll                 # Ensures GitHub Pages serves _astro/ assets
 │   ├── favicon.svg               # Monogram SVG favicon
@@ -210,7 +214,8 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 │   ├── lib/
 │   │   ├── latex-escape.mjs      # Safe LaTeX escaping & hex formatting
 │   │   └── load-profile.mjs      # YAML loader + Zod schema + LinkedIn limit checks
-│   ├── build-latex.mjs           # Renders & compiles private + public LaTeX CVs
+│   ├── build-ats.mjs             # Generates DOCX, TXT, LLM Markdown & JSON Resume v1.0
+│   ├── build-latex.mjs           # Renders & compiles private, public & ATS LaTeX CVs
 │   ├── build-linkedin.mjs        # Generates copy-ready LinkedIn pack + diff status
 │   ├── build-notion.mjs          # Generates Notion Markdown
 │   ├── mark-linkedin-synced.mjs  # Snapshots LinkedIn baseline into state/
@@ -223,6 +228,7 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 ├── state/
 │   └── linkedin_synced.json      # Tracks last synced LinkedIn projection (managed by CI)
 ├── templates/
+│   ├── cv-ats.tex.njk            # Single-column ATS LaTeX template (no icons, glyphtounicode)
 │   └── cv.tex.njk                # Awesome-CV Terracotta Nunjucks -> LaTeX template
 ├── AGENTS.md                     # Universal agent rules (Antigravity / OpenCode / Codex)
 ├── CLAUDE.md                     # Claude Code rules entrypoint

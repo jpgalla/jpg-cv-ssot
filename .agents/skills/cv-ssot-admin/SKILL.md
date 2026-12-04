@@ -30,11 +30,12 @@ You are operating inside **`jpg-cv-ssot`**, a GitOps Single Source of Truth (SSO
 | Edit profile text, roles, certs, skills, dossiers, briefings, theme colors, privacy | `data/profile.yaml` |
 | Add new schema fields or adjust validation / LinkedIn limits | `scripts/lib/load-profile.mjs` |
 | Modify web layout, sections, SEO/JSON-LD, theme CSS variables | `src/pages/index.astro`, `src/layouts/Layout.astro`, `src/styles/global.css` |
-| Modify LaTeX CV typography, spacing, or sections | `templates/cv.tex.njk` (delimiters: `<< >>`, `<% %>`) |
+| Modify LaTeX CV typography, spacing, or sections | `templates/cv.tex.njk` (editorial) & `templates/cv-ats.tex.njk` (ATS) (delimiters: `<< >>`, `<% %>`) |
+| Modify ATS / AI formats (DOCX, TXT, LLM MD, JSON Resume) | `scripts/build-ats.mjs` |
 | Modify Notion Markdown formatting | `scripts/build-notion.mjs` |
 | Modify LinkedIn export formatting or diff logic | `scripts/build-linkedin.mjs` |
-| Modify CI/CD pipeline or LinkedIn auto-baseline workflow | `.github/workflows/sync-profile.yml`, `.github/workflows/mark-linkedin-synced.yml` |
-| Deep architectural reference | `docs/ARCHITECTURE.md` |
+| Modify CI/CD pipeline, GitHub Releases, or LinkedIn auto-baseline | `.github/workflows/sync-profile.yml`, `.github/workflows/mark-linkedin-synced.yml` |
+| Deep architectural & format guides | `docs/ARCHITECTURE.md`, `docs/FORMATS.md` |
 
 ---
 
@@ -44,7 +45,7 @@ Use this when the user asks to add a job, update bullets, add a certification, t
 
 1. Read `data/profile.yaml` (and check `scripts/lib/load-profile.mjs` if unsure of field names).
 2. Edit `data/profile.yaml`:
-   - **Bump `meta.last_updated`** to today's ISO date (`YYYY-MM-DD`).
+   - **Bump `meta.last_updated`** to today's ISO date (`YYYY-MM-DD`), and bump `meta.version` (e.g., `"2.0"` → `"2.1"`) for notable CV milestones (controls the automatic GitHub Release tag `v<meta.version>-<YYYY.MM.DD>`).
    - Keep **data consistency** across related sections:
      - Adding a certification under `certifications[]`: set `vendor_group` to `gcp`, `aws`, or `sec` (web filter counts and 2-column LaTeX table rebalance automatically). Also check if `briefings[key="credentials"]` or `briefing_fallback` mentions the total certification count and update it if needed.
      - Adding/updating an experience entry under `experience[]`: ensure `default_open: true` is set only on the current/primary role; keep combined `summary + highlights` under 2,000 characters for LinkedIn compatibility.

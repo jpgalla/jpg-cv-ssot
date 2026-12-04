@@ -1,0 +1,146 @@
+% ==============================================================================
+% AUTO-GENERATED ATS-OPTIMIZED SINGLE-COLUMN CV FROM data/profile.yaml
+% Version: << profile.meta.version >> | Generated: << generatedDate >>
+% Strict ATS rules: single column, pure white background, no icon fonts,
+% standard section headings, Unicode glyph mapping (\pdfgentounicode=1).
+% ==============================================================================
+\documentclass[10pt, a4paper]{article}
+
+\usepackage[a4paper, left=1.05cm, right=1.05cm, top=0.85cm, bottom=0.95cm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage[scaled=0.90]{helvet}
+  \renewcommand{\familydefault}{\sfdefault}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Noto Sans}
+\fi
+
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage[all]{nowidow}
+\usepackage[hidelinks, unicode]{hyperref}
+
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.8pt}
+\renewcommand{\baselinestretch}{1.04}
+
+\newcommand{\atssection}[1]{%
+  \needspace{3\baselineskip}%
+  \vspace{4.5pt}%
+  {\small\bfseries #1}\par\nopagebreak[4]%
+  \vspace{-3.5pt}\rule{\textwidth}{0.45pt}\par\nopagebreak[4]%
+  \vspace{1pt}\nopagebreak[4]%
+}
+
+\begin{document}
+
+% ==============================================================================
+% HEADER (Linear, zero icon fonts, 100% copy-pasteable)
+% ==============================================================================
+{\LARGE\bfseries << profile.identity.ascii_name | tex >>}\\[2pt]
+{\small\bfseries << profile.identity.headline | tex >>}\\[3pt]
+{\footnotesize
+  Location: << profile.identity.location_badge | tex >> |
+  <%- if includePhone %>
+  Phone: << profile.identity.phone_display | tex >> |
+  <%- endif %>
+  Email: \href{mailto:<< profile.identity.email >>}{<< profile.identity.email | tex >>}\\
+  Portfolio: \href{<< profile.identity.links.website >>}{<< profile.identity.links.website | tex >>} |
+  GitHub: \href{<< profile.identity.links.github >>}{<< profile.identity.links.github | tex >>} |
+  LinkedIn: \href{<< profile.identity.links.linkedin >>}{<< profile.identity.links.linkedin | tex >>}
+}
+
+% ==============================================================================
+% SUMMARY
+% ==============================================================================
+\atssection{SUMMARY}
+{\footnotesize
+<%- for p in profile.summary.paragraphs %>
+<< p | tex >>\par
+<%- endfor %>
+}
+
+% ==============================================================================
+% TECHNICAL SKILLS (Single-column linear list for clean ATS parsing)
+% ==============================================================================
+\atssection{TECHNICAL SKILLS}
+\begin{itemize}[leftmargin=1.0em, itemsep=0.4pt, topsep=0.5pt, parsep=0pt]
+  \scriptsize
+<%- for col in profile.skills.cv_columns %>
+  <%- for entry in col %>
+  \item \textbf{<< entry.category | tex >>:} << entry.items | tex >>
+  <%- endfor %>
+<%- endfor %>
+\end{itemize}
+
+% ==============================================================================
+% KEY ACHIEVEMENTS
+% ==============================================================================
+\atssection{KEY ACHIEVEMENTS}
+\begin{itemize}[leftmargin=1.0em, itemsep=0.6pt, topsep=0.5pt, parsep=0pt]
+  \scriptsize
+<%- for ach in profile.key_achievements %>
+  \item \textbf{<< ach.label | tex >>:} << ach.text | tex >>
+<%- endfor %>
+\end{itemize}
+
+% ==============================================================================
+% WORK EXPERIENCE
+% ==============================================================================
+\atssection{WORK EXPERIENCE}
+<% for job in profile.experience %>
+<%- if not loop.first %>
+\needspace{5\baselineskip}
+<%- endif %>
+{\footnotesize\bfseries << job.role | tex >> --- << job.company | tex >>} {\scriptsize (<< job.location | tex >> | << job.start_date | tex >> -- << job.end_date | tex >>)}\par\nopagebreak[4]
+{\scriptsize << job.summary | tex >>\par}\nopagebreak[4]
+\begin{itemize}[leftmargin=1.0em, itemsep=0.5pt, topsep=1pt, parsep=0pt]
+  \scriptsize
+<%- for h in job.highlights %>
+  \item \textbf{<< h.label | tex >>:} << h.text | tex >>
+<%- endfor %>
+\end{itemize}
+<%- if not loop.last %>
+\vspace{2.5pt}
+<%- endif %>
+<% endfor %>
+
+% ==============================================================================
+% EDUCATION
+% ==============================================================================
+\atssection{EDUCATION}
+<% for edu in profile.education %>
+{\footnotesize\bfseries << edu.degree | tex >> --- << edu.institution | tex >>} {\scriptsize (<< edu.location | tex >>)}\par\nopagebreak[4]
+\begin{itemize}[leftmargin=1.0em, itemsep=0.4pt, topsep=0.5pt, parsep=0pt]
+  \scriptsize
+<%- for h in edu.highlights %>
+  \item \textbf{<< h.label | tex >>:} << h.text | tex >>
+<%- endfor %>
+<%- if edu.thesis %>
+  \item \textbf{Bachelor Thesis:} << edu.thesis.title | tex >> (\href{<< edu.thesis.url >>}{<< edu.thesis.url | tex >>}). << edu.thesis.description | tex >>
+<%- endif %>
+\end{itemize}
+<%- if not loop.last %>
+\vspace{1.5pt}
+<%- endif %>
+<% endfor %>
+
+% ==============================================================================
+% CERTIFICATIONS (Single-column linear list for clean ATS parsing)
+% ==============================================================================
+\atssection{CERTIFICATIONS}
+\begin{itemize}[leftmargin=1.0em, itemsep=0.3pt, topsep=0.5pt, parsep=0pt]
+  \scriptsize
+<%- for cert in profile.certifications %>
+  \item << cert.name | tex >> --- << cert.issuer | tex >> (<< cert.year >>)
+<%- endfor %>
+\end{itemize}
+
+\end{document}

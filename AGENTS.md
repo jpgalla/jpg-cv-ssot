@@ -3,7 +3,7 @@
 This private repository is the **Single Source of Truth (SSOT)** for Juan Pérez Gallardo's digital profile across four channels:
 
 1. **Portfolio Website** (`https://jpgalla.github.io/`, deployed to public repo `jpgalla/jpgalla.github.io`)
-2. **LaTeX CV & PDFs** (private PDF with phone + public PDF deployed to `/cv.pdf`)
+2. **LaTeX & ATS / AI CV Suite** (Editorial private & public PDFs, single-column ATS PDF/DOCX/TXT, LLM Markdown, and JSON Resume v1.0 — permanently archived via automatic versioned GitHub Releases `v<meta.version>-<YYYY.MM.DD>`)
 3. **Notion (`CV Maestro`)** (page ID `428e545e-1ddb-81e4-a230-ee3eaa522065`)
 4. **LinkedIn** (copy-ready sync pack published to a `linkedin-sync` GitHub Issue + zero-CLI baseline workflow)
 

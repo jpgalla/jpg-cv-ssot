@@ -29,6 +29,7 @@ const HighlightSchema = z.object({
 export const ProfileSchema = z.object({
   meta: z.object({
     schema_version: z.string().min(1),
+    version: z.string().regex(/^\d+\.\d+(\.\d+)?$/, 'Expected semantic version like 2.0 or 2.0.1'),
     career_start_year: z.number().int().min(1980).max(2030),
     locale: z.string().min(2),
     last_updated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD'),

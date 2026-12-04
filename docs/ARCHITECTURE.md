@@ -12,9 +12,10 @@ This document details the software stack, internal components, data flows, stora
 | **Schema & Parsing** | `js-yaml` + `zod` | `^4.1.0` / `^3.24.2` | Loads `data/profile.yaml`, enforces strict structural typing, URL/hex checks, and LinkedIn field length limits. |
 | **Static Site Generator** | `astro` | `^5.7.0` (`output: "static"`) | Compiles `src/pages/*.astro` at build time into zero-runtime-overhead HTML + static assets (`dist/web/`). |
 | **Styling Engine** | `tailwindcss` + `@tailwindcss/vite` | `^4.1.0` | Build-time utility CSS compilation (~12 KB output) bound to CSS custom properties injected from `profile.yaml`. |
-| **LaTeX Templating** | `nunjucks` | `^3.24` (`^3.2.4`) | Renders `templates/cv.tex.njk` with custom delimiters (`<< >>`, `<% %>`) to prevent LaTeX `{}` / `%` collisions. |
-| **PDF Compilation** | `pdflatex` (MiKTeX local / TeX Live CI) | TeX Live 2025 (Ubuntu) / MiKTeX (Windows) | Two-pass PDF compilation (resolves `\pageref{LastPage}`) using `lmodern`, `helvet`, `fontawesome5`, `tabularx`, `hyperref`, `nowidow`. Auto-supports `tectonic` and `xelatex` as well. |
-| **CI/CD Orchestrator** | GitHub Actions (`ubuntu-latest`) | Actions v4 / v7 | Automated build, validation, cross-repo GitHub Pages deploy, Notion sync, and LinkedIn issue state machine. |
+| **LaTeX Templating** | `nunjucks` | `^3.2.4` | Renders `templates/cv.tex.njk` (editorial) and `templates/cv-ats.tex.njk` (single-column ATS) with custom delimiters (`<< >>`, `<% %>`) to prevent LaTeX `{}` / `%` collisions. |
+| **ATS & AI Format Engine** | `docx` + Node.js ESM (`build-ats.mjs`) | `^9.5.0` | Generates native single-column OOXML `.docx`, plain-text `.txt`, semantic LLM Markdown (`_llm.md`), and JSON Resume v1.0 (`.json`). |
+| **PDF Compilation** | `pdflatex` (MiKTeX local / TeX Live CI) | TeX Live 2025 (Ubuntu) / MiKTeX (Windows) | Two-pass PDF compilation (resolves `\pageref{LastPage}` and enables `glyphtounicode` in ATS PDF). Auto-supports `tectonic` and `xelatex` as well. |
+| **CI/CD & Releases** | GitHub Actions (`ubuntu-latest`) + `gh` CLI | Actions v4 / v7 | Automated build, validation, cross-repo GitHub Pages deploy, permanent versioned GitHub Releases (`v<version>-<YYYY.MM.DD>`), Notion sync, and LinkedIn issue state machine. |
 | **Cross-Repo Publisher** | `peaceiris/actions-gh-pages` | `@v4` | Pushes `dist/web/` to public `jpgalla/jpgalla.github.io` (`main`) using a narrowly scoped Fine-grained PAT. |
 | **Notion Integration** | Notion REST API (`2025-09-03`) / Notion MCP | Native `fetch` / `API-update-page-markdown` | Idempotent full-page Markdown replacement (`type: "replace_content"`) on page `428e545e-1ddb-81e4-a230-ee3eaa522065`. |
 
@@ -71,8 +72,11 @@ flowchart LR
 2. **`jpgalla/jpgalla.github.io` (Public Git Repo):**
    - Stores every deployed static snapshot (`index.html`, `_astro/*.css`, `cv.pdf`, `favicon.svg`, `robots.txt`, `.nojekyll`) with full Git commit history (`force_orphan: false`, `keep_files: false`).
    - **Never receives** private data (`phone`, `juan_perez_cv_private.pdf`, or `data/profile.yaml`).
-3. **GitHub Actions Artifacts (Private, 30-day retention):**
-   - Stores `juan_perez_cv_private.pdf`, `juan_perez_cv_public.pdf`, `juan_perez_cv_private.tex`, `cv_maestro.md`, and `linkedin_sync.md` for every build run.
+3. **GitHub Releases in `jpgalla/jpg-cv-ssot` (Private, Permanent):**
+   - On every CI build, `sync-profile.yml` publishes a version+date tagged release (`v<meta.version>-<YYYY.MM.DD>`, auto-suffixed `.2`, `.3` on same-day rebuilds) attaching all 9 generated CV/ATS/AI artifacts (`private.pdf`, `public.pdf`, `ats.pdf`, `ats.docx`, `ats.txt`, `llm.md`, `.json`, `private.tex`, `ats.tex`) plus `SHA256SUMS.txt`.
+   - Full format selection rules live in [`docs/FORMATS.md`](FORMATS.md).
+4. **GitHub Actions Artifacts (Private, 30-day backup):**
+   - Stores the release bundle plus `cv_maestro.md` and `linkedin_sync.md` for each workflow run.
 
 ---
 

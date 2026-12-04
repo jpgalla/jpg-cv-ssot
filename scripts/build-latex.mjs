@@ -89,18 +89,26 @@ const generatedDate = new Date().toISOString().slice(0, 10);
 const variants = [
   {
     name: 'private',
+    template: 'cv.tex.njk',
     filename: 'juan_perez_cv_private.tex',
     includePhone: profile.privacy.show_phone_in_private_cv,
   },
   {
     name: 'public',
+    template: 'cv.tex.njk',
     filename: 'juan_perez_cv_public.tex',
     includePhone: profile.privacy.show_phone_in_public_cv,
+  },
+  {
+    name: 'ats',
+    template: 'cv-ats.tex.njk',
+    filename: 'juan_perez_cv_ats.tex',
+    includePhone: profile.privacy.show_phone_in_private_cv,
   },
 ];
 
 for (const v of variants) {
-  const rendered = env.render('cv.tex.njk', {
+  const rendered = env.render(v.template, {
     profile,
     certRows,
     variant: v.name,
