@@ -16,35 +16,30 @@ Private GitOps repository acting as the **Single Source of Truth (SSOT)** for Ju
 │  templates/cv.tex   │        │  Tailwind v4 + Tokens   │      │  • dist/notion/*.md    │
 │  • private.pdf      │──cv.pdf─►  dist/web/             │      │    (MCP or Notion API) │
 │  • public.pdf       │        │          ↓              │      │  • dist/linkedin/*.md  │
-└─────────────────────┘        │  jpgalla.github.io      │      │    (Copy-ready + Diff) │
+└─────────────────────┘        │  jpgalla.github.io      │      │    (Issue + 1-click)   │
                                └─────────────────────────┘      └────────────────────────┘
 ```
 
+- **Low-level system design & diagrams:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **AI Agent Harness Instructions & Skill:** [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and [`.agents/skills/cv-ssot-admin/SKILL.md`](.agents/skills/cv-ssot-admin/SKILL.md) (compatible with **Antigravity (`agy`)**, **OpenCode**, and **Claude Code**)
+
 ---
 
-## Channels Managed
+## Channels & Artifact Storage Model
 
-1. **Editorial Portfolio Website (`https://jpgalla.github.io/`)**
-   - Built with **Astro 5 + Tailwind CSS v4** using the unified *Atelier Terracotta* palette (`#FAF9F5` / `#C85A28` light, `#0E0E0D` / `#E28052` dark).
-   - 100% data-driven from `data/profile.yaml`: Hero, Interactive Architect's Prompt Bar, Bento Grid Dossiers + Slide-Over Drawer, Career Ledger accordion, filterable Technical Matrix, Education (with UOC thesis link), and dynamically counted Certifications.
-   - Deployed automatically to the public `jpgalla/jpgalla.github.io` repository on every push to `main`.
-2. **LaTeX CV & Compiled PDFs**
-   - Rendered from `templates/cv.tex.njk` with shared theme colors and automatic LaTeX escaping.
-   - Produces two variants:
-     - `dist/cv/juan_perez_cv_private.pdf` — full private CV (includes phone number).
-     - `dist/cv/juan_perez_cv_public.pdf` — privacy-filtered CV (omits phone by default) automatically bundled as `https://jpgalla.github.io/cv.pdf`.
-3. **Notion (`CV Maestro`)**
-   - Generates clean Notion-compatible Markdown at `dist/notion/cv_maestro.md`.
-   - Syncable directly via **Antigravity Notion MCP** (zero extra tokens) or automatically in **GitHub Actions** via `NOTION_TOKEN`.
-4. **LinkedIn (Safe, Semi-Automated Diff Sync)**
-   - LinkedIn does not provide a public write API for personal profiles, and browser automation violates LinkedIn Terms of Service.
-   - Generates `dist/linkedin/linkedin_sync.md` with **character-limit validation** (`Headline ≤ 220`, `About ≤ 2,600`, `Experience ≤ 2,000`) and an **incremental diff** against `state/linkedin_synced.json` so you only copy-paste sections that actually changed.
+| Channel | Source / Generator | Where Outputs Are Stored |
+|---|---|---|
+| **Private SSOT (`jpg-cv-ssot`)** | `data/profile.yaml`, `templates/`, `src/`, `scripts/` | Versioned in Git (`main`). Generated `dist/` and `public/cv.pdf` are **gitignored** to avoid binary PDF bloat. |
+| **Public Web (`jpgalla.github.io`)** | Astro 5 + Tailwind v4 (`dist/web/`) | Deployed automatically to `jpgalla/jpgalla.github.io` (`main`) — full Git commit history of every published `index.html`, CSS/JS bundle, and public `/cv.pdf`. |
+| **LaTeX `.tex` & Private PDF** | `templates/cv.tex.njk` + `scripts/build-latex.mjs` | Built locally into `dist/cv/` and uploaded on every CI run as a GitHub Actions artifact (`profile-sync-bundle-<run>`, 30-day retention). |
+| **Notion (`CV Maestro`)** | `scripts/build-notion.mjs` → `dist/notion/cv_maestro.md` | Pushed live to Notion page `428e545e-1ddb-81e4-a230-ee3eaa522065` via Antigravity Notion MCP or optional CI `NOTION_TOKEN`. |
+| **LinkedIn** | `scripts/build-linkedin.mjs` → `dist/linkedin/linkedin_sync.md` | Published automatically into a `linkedin-sync` GitHub Issue; synced baseline stored in `state/linkedin_synced.json`. |
 
 ---
 
 ## Prerequisites & Local Setup
 
-- **Node.js 22+** (tested on Node 24)
+- **Node.js 24+**
 - **LaTeX compiler** (optional for web-only work; required for local PDF compilation): `tectonic`, `pdflatex` (MiKTeX / TeX Live), or `xelatex` on `PATH`.
 
 Install dependencies:
@@ -53,7 +48,7 @@ Install dependencies:
 npm install
 ```
 
-> **Windows PowerShell note:** If PowerShell blocks `npm.ps1` due to execution policy, use `npm.cmd` instead of `npm` (for example `npm.cmd run build:all`).
+> **Windows PowerShell note:** If PowerShell blocks `npm.ps1` due to execution policy, use `npm.cmd` instead of `npm` (e.g., `npm.cmd run build:all`).
 
 ---
 
@@ -66,7 +61,7 @@ npm install
 | `npm run build:latex:tex-only` | Renders `.tex` files without invoking a LaTeX compiler. |
 | `npm run build:notion` | Generates `dist/notion/cv_maestro.md`. |
 | `npm run sync:notion` | Pushes `dist/notion/cv_maestro.md` to Notion via API (requires `NOTION_TOKEN` env var). |
-| `npm run build:linkedin` | Generates `dist/linkedin/linkedin_sync.md` and `dist/linkedin/linkedin_projection.json` with incremental diff. |
+| `npm run build:linkedin` | Generates `dist/linkedin/linkedin_sync.md`, `linkedin_projection.json`, and `linkedin_status.json`. |
 | `npm run linkedin:mark-synced` | Saves the current LinkedIn projection to `state/linkedin_synced.json` as the new synced baseline. |
 | `npm run dev` | Starts local Astro dev server (`http://localhost:4321`) for live preview. |
 | `npm run build:web` | Builds static portfolio into `dist/web/`. |
@@ -74,29 +69,66 @@ npm install
 
 ---
 
-## Day-to-Day Update Workflow
+## Content Editing & Extension Guide
 
-1. Edit **`data/profile.yaml`** (and update `meta.last_updated`).
-2. Run the full build and validation locally:
+### 1. Editing Existing Profile Content
+
+All day-to-day edits happen in **`data/profile.yaml`**:
+
+- **Experience:** Add or update entries under `experience[]` (`company`, `role`, `location`, `start_date`, `end_date`, `summary`, `highlights[]`). Set `default_open: true` on the role you want expanded by default in the web Career Ledger.
+- **Certifications:** Add entries under `certifications[]` with `vendor_group` (`gcp`, `aws`, or `sec`). Website filter counters (`All`, `Google Cloud`, `AWS`, `Security & Net`) and the 2-column LaTeX table rebalance automatically.
+- **Editorial Dossiers (Bento Grid + Drawer):** Edit `dossiers[]` (`col_span: 5 | 7 | 6 | 12`, `metric`, `drawer_title`, `outcome`, `bullets`, `stack`, optional `external_link`).
+- **Architect's Prompt Bar:** Edit `briefings[]` (`keywords[]`, `pill_label`, `title`, `body`, `tags[]`, optional `link`). Entries with `pill_label` appear as quick-click pills below the prompt bar.
+- **Theme & Privacy:** Edit `theme.light` / `theme.dark` (propagates to **both** Web and LaTeX) or toggle `privacy.show_phone_*`.
+- **Metadata:** Bump `meta.last_updated` (`YYYY-MM-DD`).
+
+After editing, run `npm run build:all` locally to verify schema validation, LinkedIn limits, PDF layout (2 pages), and Astro compilation, then commit and push to `main`.
+
+### 2. Adding a New Section to the Landing Page & CV
+
+1. **Extend the schema** in `scripts/lib/load-profile.mjs` (add the new field to `ProfileSchema` with Zod types).
+2. **Add the data** to `data/profile.yaml`.
+3. **Render on the web** in `src/pages/index.astro` (and add a nav anchor in `<nav>` if desired).
+4. **Render in LaTeX / Notion / LinkedIn (optional):**
+   - LaTeX: add a `\cvsection{...}{...}` block in `templates/cv.tex.njk` (remember Nunjucks uses `<< >>` and `<% %>` delimiters to avoid LaTeX `{}`/`%` collisions).
+   - Notion: add a Markdown section in `scripts/build-notion.mjs`.
+   - LinkedIn: add projection fields in `scripts/build-linkedin.mjs` if relevant.
+5. Run `npm run build:all` and verify all outputs.
+
+### 3. Adding a Blog, Articles, or Technical Documents (Astro Content Collections + MDX)
+
+Because the website runs on **Astro 5**, adding a blog or technical architecture notes requires zero changes to the SSOT pipeline:
+
+1. **Install MDX support:**
    ```bash
-   npm run build:all
+   npm install @astrojs/mdx
    ```
-3. Preview the updated portfolio locally (optional):
-   ```bash
-   npm run dev
+   Register `mdx()` in `astro.config.mjs` (`integrations: [mdx()]`).
+2. **Define typed content collections** in `src/content.config.ts`:
+   ```ts
+   import { defineCollection, z } from 'astro:content';
+   import { glob } from 'astro/loaders';
+
+   const writing = defineCollection({
+     loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/writing' }),
+     schema: z.object({
+       title: z.string(),
+       description: z.string(),
+       publishedAt: z.coerce.date(),
+       category: z.enum(['article', 'architecture', 'runbook', 'rfc']),
+       tags: z.array(z.string()).default([]),
+       draft: z.boolean().default(false),
+     }),
+   });
+
+   export const collections = { writing };
    ```
-4. Commit and push to `main`:
-   ```bash
-   git add data/profile.yaml
-   git commit -m "chore(profile): update experience / certifications"
-   git push origin main
-   ```
-5. GitHub Actions automatically:
-   - Validates `data/profile.yaml`.
-   - Compiles the updated public & private PDFs.
-   - Builds the Astro site and deploys `dist/web/` (including `/cv.pdf`) to `jpgalla/jpgalla.github.io`.
-   - Syncs Notion automatically if `NOTION_TOKEN` is configured.
-   - Uploads `juan_perez_cv_private.pdf`, `cv_maestro.md`, and `linkedin_sync.md` as workflow artifacts.
+3. **Create Markdown/MDX documents** under `src/content/writing/` (e.g. `src/content/writing/zero-downtime-gitops-migration.mdx`) or a separate `src/content/docs/` collection for long-form technical docs.
+4. **Add routes:**
+   - `src/pages/writing/index.astro` — index listing all published posts/docs filtered by `draft !== true`, reusing `src/layouts/Layout.astro` and the shared *Atelier Terracotta* tokens.
+   - `src/pages/writing/[id].astro` — article/doc reader page using `getStaticPaths()` and `render(entry)`.
+5. **Link from the navbar** in `src/pages/index.astro` (`<a href="/writing">Writing</a>`).
+6. **Ensure CI watches the new folder:** `src/**` is already included in `.github/workflows/sync-profile.yml` `on.push.paths`, so pushing a new `.mdx` post automatically rebuilds and deploys `jpgalla.github.io/writing/...`.
 
 ---
 
@@ -146,50 +178,54 @@ In **`jpgalla/jpg-cv-ssot` → Settings → Secrets and variables → Actions**,
 
 ---
 
-## Privacy & Theme Configuration
+## Planned Improvements / Backlog
 
-Both privacy rules and editorial colors live in `data/profile.yaml`:
-
-- **`privacy`**:
-  - `show_phone_on_web`: `false` (hides phone from `jpgalla.github.io`)
-  - `show_phone_in_public_cv`: `false` (hides phone from `jpgalla.github.io/cv.pdf`)
-  - `show_phone_in_private_cv`: `true` (includes phone in `dist/cv/juan_perez_cv_private.pdf`)
-- **`theme`**:
-  - Changing `theme.light.accent` (default `#C85A28`) or canvas colors updates **both** the Astro portfolio and the compiled LaTeX PDF automatically.
+- [ ] **Fast CI LaTeX builds (~8m 30s → ~45s):** Replace `apt-get install texlive-fonts-extra` in `sync-profile.yml` with either **Tectonic + GitHub Actions cache** (with `fonts-noto`) or a lightweight **prebuilt TeX Live Docker container** (`texlive/texlive:latest` / custom minimal image).
+- [ ] **Permanent Versioned `.tex` & Private PDF Releases:** Optionally attach `juan_perez_cv_private.pdf`, `juan_perez_cv_public.pdf`, and `.tex` sources to GitHub Releases on version tags (`vYYYY.MM.DD`) so historical snapshots are retained beyond the 30-day Actions artifact window without bloating Git history.
+- [ ] **Blog & Technical Architecture Notes (`/writing`):** Enable `@astrojs/mdx` + Astro Content Collections for publishing long-form SRE/AI infrastructure articles and diagrams directly from this repo.
+- [ ] **Upgrade GitHub Actions to Node 24 native action versions:** Bump `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `actions/github-script` once Node 24 native majors are finalized to eliminate deprecation annotations.
+- [ ] **Role-Tailored CV Variants:** Support optional tag-based filters in `build-latex.mjs` (e.g., `sre`, `ai-infra`, `architect`) to generate targeted 2-page PDFs from the same `data/profile.yaml`.
 
 ---
 
 ## Repository Structure
 
 ```text
+├── .agents/skills/cv-ssot-admin/
+│   └── SKILL.md                  # Canonical AI agent skill (Antigravity, OpenCode, Codex)
+├── .claude/skills/cv-ssot-admin/
+│   └── SKILL.md                  # Claude Code skill entrypoint
 ├── .github/workflows/
 │   ├── mark-linkedin-synced.yml  # Auto-records LinkedIn baseline (issue close / 1-click)
 │   └── sync-profile.yml          # CI/CD: validate -> PDF -> Astro -> deploy -> Notion -> LinkedIn issue
 ├── data/
-│   └── profile.yaml           # ⭐ Single Source of Truth (edit only this file)
+│   └── profile.yaml              # ⭐ Single Source of Truth (edit only this file)
+├── docs/
+│   └── ARCHITECTURE.md           # Low-level architecture, component specs & sequence flows
 ├── public/
-│   ├── .nojekyll              # Ensures GitHub Pages serves _astro/ assets
-│   ├── favicon.svg            # Monogram SVG favicon
-│   └── robots.txt             # Search engine rules
+│   ├── .nojekyll                 # Ensures GitHub Pages serves _astro/ assets
+│   ├── favicon.svg               # Monogram SVG favicon
+│   └── robots.txt                # Search engine rules
 ├── scripts/
 │   ├── lib/
-│   │   ├── latex-escape.mjs   # Safe LaTeX escaping & hex formatting
-│   │   └── load-profile.mjs   # YAML loader + Zod schema + LinkedIn limit checks
-│   ├── build-latex.mjs        # Renders & compiles private + public LaTeX CVs
-│   ├── build-linkedin.mjs     # Generates copy-ready LinkedIn pack + diff
-│   ├── build-notion.mjs       # Generates Notion Markdown
-│   ├── mark-linkedin-synced.mjs
-│   ├── sync-notion.mjs        # Direct Notion API push
-│   └── validate.mjs           # CLI validator
+│   │   ├── latex-escape.mjs      # Safe LaTeX escaping & hex formatting
+│   │   └── load-profile.mjs      # YAML loader + Zod schema + LinkedIn limit checks
+│   ├── build-latex.mjs           # Renders & compiles private + public LaTeX CVs
+│   ├── build-linkedin.mjs        # Generates copy-ready LinkedIn pack + diff status
+│   ├── build-notion.mjs          # Generates Notion Markdown
+│   ├── mark-linkedin-synced.mjs  # Snapshots LinkedIn baseline into state/
+│   ├── sync-notion.mjs           # Direct Notion API push
+│   └── validate.mjs              # CLI validator
 ├── src/
-│   ├── layouts/Layout.astro   # HTML shell, theme token injection, SEO & JSON-LD
-│   ├── pages/index.astro      # Editorial portfolio (100% SSOT-driven)
-│   └── styles/global.css      # Tailwind v4 + tactile transitions & motion
-├── state/                     # Tracks last synced LinkedIn projection
+│   ├── layouts/Layout.astro      # HTML shell, theme token injection, SEO & JSON-LD
+│   ├── pages/index.astro         # Editorial portfolio (100% SSOT-driven)
+│   └── styles/global.css         # Tailwind v4 + tactile transitions & motion
+├── state/
+│   └── linkedin_synced.json      # Tracks last synced LinkedIn projection (managed by CI)
 ├── templates/
-│   └── cv.tex.njk             # Awesome-CV Terracotta Nunjucks -> LaTeX template
-├── .env.example
-├── .gitignore
+│   └── cv.tex.njk                # Awesome-CV Terracotta Nunjucks -> LaTeX template
+├── AGENTS.md                     # Universal agent rules (Antigravity / OpenCode / Codex)
+├── CLAUDE.md                     # Claude Code rules entrypoint
 ├── astro.config.mjs
 ├── package.json
 ├── tsconfig.json
